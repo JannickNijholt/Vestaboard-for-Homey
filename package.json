@@ -15,8 +15,8 @@
     "test": "node --test test/*.test.js",
     "test:ui": "node --test test/ui/*.test.js",
     "test:oracle": "node scripts/compare-vbml.js",
-    "validate": "homey app validate --level publish",
-    "check": "npm run build && npm run lint && npm run typecheck && npm test && npm run validate"
+    "validate": "npx --yes homey@4 app validate --level publish",
+    "check": "npm run build && npm run lint && npm run typecheck && npm run validate && npm test && npm run test:ui"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
