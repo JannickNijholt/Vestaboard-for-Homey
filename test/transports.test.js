@@ -1,0 +1,384 @@
+'use strict';
+
+const { test, describe, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const { createGrid, gridsEqual } = require('../lib/grid');
+const { createGeometry } = require('../lib/models');
+const { layoutText } = require('../lib/layout');
+const { request } = require('../lib/http');
+const {
+  LocalTransport, LocalBoard, connectLocalBoard, normalizeHost,
+} = require('../lib/transports/local');
+const { CloudTransport } = require('../lib/transports/cloud');
+const { FallbackTransport, COOLDOWN } = require('../lib/transports/fallback');
+const { MockLocalBoard, MockCloud } = require('./helpers/mock-boards');
+
+const hasCode = (code) => (/** @type {any} */ error) => {
+  assert.equal(error.code, code, error.message);
+  return true;
+};
+const fast = { retryDelay: 5 };
+
+/** @type {{ stop(): Promise<void> }[]} */
+let servers = [];
+/** @template {{ start(): Promise<any>, stop(): Promise<void> }} T @param {T} server @returns {Promise<T>} */
+async function start(server) {
+  servers.push(server);
+  await server.start();
+  return server;
+}
+afterEach(async () => {
+  await Promise.all(servers.map((server) => server.stop()));
+  servers = [];
+});
+
+test('cleans up addresses', () => {
+  assert.equal(normalizeHost(' 192.168.1.20 '), '192.168.1.20');
+  assert.equal(normalizeHost('http://192.168.1.20:7000/local-api/message'), '192.168.1.20');
+  assert.equal(normalizeHost('Vestaboard.local'), 'vestaboard.local');
+  assert.equal(normalizeHost('192.168.1.20:7001'), '192.168.1.20:7001');
+  assert.equal(normalizeHost('not an address'), '');
+  assert.equal(normalizeHost('ftp://x'), '');
+  assert.equal(normalizeHost(''), '');
+});
+
+describe('local', () => {
+  /** @type {MockLocalBoard} */
+  let board;
+  const transport = (options = {}) => new LocalTransport({
+    geometry: createGeometry('flagship'),
+    tiles: [{
+      row: 0, col: 0, host: board.host, key: 'local-key',
+    }],
+    ...fast,
+    ...options,
+  });
+  beforeEach(async () => {
+    board = await start(new MockLocalBoard());
+  });
+
+  test('sends and reads back a message', async () => {
+    const local = transport();
+    const { grid } = layoutText('Hello', { rows: 6, cols: 22 });
+    const written = await local.write(grid);
+    assert.deepEqual(written, { id: null, failures: [], via: 'local' });
+    assert.deepEqual(board.requests.at(-1).json, grid);
+    assert.equal(gridsEqual((await local.read()).grid, grid), true);
+    assert.equal(local.version, '2.4.1');
+  });
+
+  test('clears the board with an empty message', async () => {
+    board.grid = createGrid(6, 22, 1);
+    await transport().write(createGrid(6, 22));
+    assert.equal(gridsEqual(board.grid, createGrid(6, 22)), true);
+  });
+
+  test('adds an animation', async () => {
+    await transport().write(createGrid(6, 22, 1), { transition: 'curtain', speed: 'fast' });
+    assert.equal(board.lastAnimation.strategy, 'edges-to-center');
+    await transport().write(createGrid(6, 22, 1), { transition: 'random', speed: 'gentle' });
+    assert.ok(board.lastAnimation.step_interval_ms > 0);
+    await transport().write(createGrid(6, 22, 1), { transition: 'classic', speed: 'gentle' });
+    assert.equal(board.lastAnimation, null);
+  });
+
+  test('swaps black and white on a white board, and replaces the filled chip', async () => {
+    const grid = createGrid(6, 22);
+    grid[0].splice(0, 3, 69, 70, 71);
+    const white = transport({ boardColor: 'white' });
+    await white.write(grid);
+    assert.deepEqual(board.grid[0].slice(0, 3), [70, 69, 69]);
+    assert.deepEqual((await white.read()).grid?.[0].slice(0, 3), [69, 70, 70]);
+    await transport().write(grid);
+    assert.deepEqual(board.grid[0].slice(0, 3), [69, 70, 69]);
+  });
+
+  test('understands a bare array as well', async () => {
+    board.intercept = () => ({ status: 200, body: createGrid(6, 22, 2) });
+    assert.equal((await transport().read()).grid?.[0][0], 2);
+  });
+
+  test('explains what went wrong', async () => {
+    await assert.rejects(new LocalBoard(board.host, 'wrong').read(), hasCode('invalid_key'));
+    board.intercept = () => ({ status: 200, body: {} });
+    await assert.rejects(transport().read(), hasCode('bad_response'));
+    board.intercept = () => ({ status: 200, body: { message: createGrid(3, 15) } });
+    await assert.rejects(transport().read(), hasCode('wrong_model'));
+    board.intercept = () => ({ status: 503, body: 'busy' });
+    await assert.rejects(transport().write(createGrid(6, 22)), hasCode('server_error'));
+    board.intercept = () => ({ status: 400, body: { message: 'Nope' } });
+    await assert.rejects(transport().write(createGrid(6, 22)), hasCode('rejected'));
+    await assert.rejects(transport({ tiles: [] }).read(), hasCode('not_configured'));
+    await board.stop();
+    await assert.rejects(transport().read(), hasCode('unreachable'));
+  });
+
+  test('recognises something that is not a Vestaboard', async () => {
+    board.headers = {};
+    board.intercept = () => ({ status: 200, body: '<html>Hi</html>' });
+    await assert.rejects(new LocalBoard(board.host, 'x').read(), hasCode('not_a_vestaboard'));
+    await assert.rejects(new LocalBoard(board.host).probe(), hasCode('not_a_vestaboard'));
+  });
+
+  test('tries once more when the board refuses the connection', async () => {
+    const { port } = board;
+    await board.stop();
+    const reading = new LocalBoard(`127.0.0.1:${port}`, 'local-key', { retryDelay: 150 }).read();
+    setTimeout(() => board.start(port), 50);
+    assert.ok((await reading).grid);
+  });
+
+  test('does not repeat a message that may have arrived', async () => {
+    board.intercept = () => ({ status: 0, hang: true });
+    const impatient = (url, options) => request(url, { ...options, timeout: 100 });
+    await assert.rejects(transport({ request: impatient }).write(createGrid(6, 22)), (/** @type {any} */ error) => {
+      assert.equal(error.code, 'timeout');
+      assert.equal(error.sent, true);
+      return true;
+    });
+    assert.equal(board.writes().length, 1);
+  });
+
+  test('trades an enablement token for a key', async () => {
+    const withKey = await connectLocalBoard(board.host, ' local-key ', fast);
+    assert.equal(withKey.isNewKey, false);
+    assert.equal(withKey.geometry.model, 'flagship');
+    const withToken = await connectLocalBoard(board.host, 'enablement-token', fast);
+    assert.equal(withToken.key, 'local-key');
+    assert.equal(withToken.isNewKey, true);
+    await assert.rejects(connectLocalBoard(board.host, 'nonsense', fast), hasCode('invalid_key'));
+  });
+
+  test('hands over a new key even when reading fails afterwards', async () => {
+    board.intercept = ({ headers }) => (headers['x-vestaboard-local-api-key'] === 'local-key'
+      ? { status: 500, body: 'rebooting' } : undefined);
+    await assert.rejects(connectLocalBoard(board.host, 'enablement-token', fast), (/** @type {any} */ error) => {
+      assert.equal(error.newKey, 'local-key');
+      return true;
+    });
+  });
+});
+
+describe('local Note Array', () => {
+  /** @type {MockLocalBoard[]} */
+  let notes;
+  /** @type {LocalTransport} */
+  let array;
+  beforeEach(async () => {
+    notes = await Promise.all([0, 1, 2, 3].map((index) => start(new MockLocalBoard({ rows: 3, cols: 15, key: `key-${index}` }))));
+    array = new LocalTransport({
+      geometry: createGeometry('note-array', 2, 2),
+      tiles: notes.map((note, index) => ({
+        row: Math.floor(index / 2), col: index % 2, host: note.host, key: `key-${index}`,
+      })),
+      ...fast,
+    });
+  });
+
+  test('gives every Note its own part', async () => {
+    const grid = createGrid(6, 30).map((row, y) => row.map((_, x) => (y < 3 ? 1 : 3) + (x < 15 ? 0 : 1)));
+    await array.write(grid);
+    notes.forEach((note, index) => assert.equal(gridsEqual(note.grid, createGrid(3, 15, index + 1)), true));
+    assert.equal(gridsEqual((await array.read()).grid, grid), true);
+  });
+
+  test('carries on without a Note that is off', async () => {
+    await array.write(createGrid(6, 30, 5));
+    await notes[3].stop();
+    const written = await array.write(createGrid(6, 30, 6));
+    assert.deepEqual(written.failures.map(({ row, col }) => [row, col]), [[1, 1]]);
+    const { grid, failures } = await array.read();
+    assert.equal(failures.length, 1);
+    assert.equal(gridsEqual(grid, createGrid(6, 30, 6)), true);
+
+    // Once it is back, it gets the message it missed
+    await notes[3].start();
+    assert.deepEqual((await array.read()).failures, []);
+    assert.equal(gridsEqual(notes[3].grid, createGrid(3, 15, 6)), true);
+    const writes = notes[3].writes().length;
+    notes[3].grid = createGrid(3, 15, 7);
+    assert.equal((await array.read()).grid?.[5][29], 7);
+    assert.equal(notes[3].writes().length, writes);
+  });
+
+  test('fails when no Note answers', async () => {
+    await Promise.all(notes.map((note) => note.stop()));
+    await assert.rejects(array.write(createGrid(6, 30)), hasCode('unreachable'));
+  });
+});
+
+describe('cloud', () => {
+  /** @type {MockCloud} */
+  let server;
+  /** @type {any} */
+  let board;
+  let time = 0;
+  const transport = (options = {}) => new CloudTransport({
+    token: 'token', baseUrl: server.url, now: () => time, ...options,
+  });
+  beforeEach(async () => {
+    time = 1_000_000;
+    server = await start(new MockCloud());
+    board = server.addBoard('token');
+  });
+
+  test('sends and reads back a message', async () => {
+    const cloud = transport();
+    const { grid } = layoutText('Hello', { rows: 6, cols: 22 });
+    const written = await cloud.write(grid);
+    assert.equal(written.id, 'message-1');
+    assert.deepEqual(server.requests.at(-1)?.json, { characters: grid });
+    const read = await cloud.read();
+    assert.equal(read.id, 'message-1');
+    assert.equal(gridsEqual(read.grid, grid), true);
+  });
+
+  test('clears the board although the cloud refuses empty messages', async () => {
+    for (const [boardColor, chip] of /** @type {const} */ ([['black', 70], ['white', 69]])) {
+      const cloud = transport({ boardColor });
+      await cloud.write(createGrid(6, 22));
+      assert.equal(board.grid[5][21], chip);
+      assert.equal(gridsEqual((await cloud.read()).grid, createGrid(6, 22)), true);
+    }
+  });
+
+  test('waits between messages', async () => {
+    const cloud = transport();
+    await cloud.write(createGrid(6, 22, 1));
+    time += 5000;
+    await assert.rejects(cloud.write(createGrid(6, 22, 2)), (/** @type {any} */ error) => {
+      assert.equal(error.code, 'rate_limited');
+      assert.equal(error.retryAfter, 10000);
+      return true;
+    });
+    time += 10000;
+    await cloud.write(createGrid(6, 22, 2));
+    assert.equal(board.grid[0][0], 2);
+  });
+
+  test('explains what went wrong', async () => {
+    await assert.rejects(transport({ token: 'other' }).read(), hasCode('invalid_token'));
+    server.intercept = () => ({ status: 404, body: { status: 'error', message: 'No paired device found for board' } });
+    await assert.rejects(transport().read(), hasCode('no_paired_board'));
+    server.intercept = () => ({ status: 429, body: {} });
+    await assert.rejects(transport().read(), hasCode('rate_limited'));
+    server.intercept = () => ({ status: 502, body: '<html>Bad gateway</html>' });
+    await assert.rejects(transport().read(), hasCode('server_error'));
+    server.intercept = () => ({ status: 200, body: '<html>Captive portal</html>' });
+    await assert.rejects(transport().read(), hasCode('bad_response'));
+    server.intercept = () => ({ status: 304 });
+    await transport().write(createGrid(6, 22, 1));
+  });
+
+  test('handles a board without a message', async () => {
+    board.grid = null;
+    assert.equal((await transport().read()).grid, null);
+  });
+
+  test('shows urgent messages on a muted board', async () => {
+    const cloud = transport();
+    await cloud.mute('one-hour');
+    await assert.rejects(cloud.write(createGrid(6, 22, 1)), hasCode('muted'));
+    await cloud.write(createGrid(6, 22, 1), { forced: true });
+    assert.equal(board.grid[0][0], 1);
+    time += 60000;
+    await cloud.unmute();
+    await cloud.write(createGrid(6, 22, 2));
+    assert.equal(board.grid[0][0], 2);
+  });
+
+  test('uses a transition for one message only', async () => {
+    const cloud = transport();
+    await cloud.write(createGrid(6, 22, 1), { transition: 'wave', speed: 'fast' });
+    assert.deepEqual(board.shownWith, { transition: 'wave', transitionSpeed: 'fast' });
+    time += 60000;
+    await cloud.write(createGrid(6, 22, 2));
+    assert.deepEqual(board.shownWith, { transition: 'classic', transitionSpeed: 'gentle' });
+    assert.deepEqual(board.transition, { transition: 'classic', transitionSpeed: 'gentle' });
+
+    time += 60000;
+    await cloud.write(createGrid(6, 22, 1), { transition: 'drift', speed: 'fast' });
+    cloud.destroy();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+    assert.equal(board.transition.transition, 'classic');
+  });
+
+  test('sends the message when the transition can\'t be set', async () => {
+    server.intercept = ({ path }) => (path === '/transition' ? { status: 400, body: {} } : undefined);
+    const cloud = transport();
+    await cloud.write(createGrid(6, 22, 1), { transition: 'wave', speed: 'fast' });
+    assert.equal(board.grid[0][0], 1);
+    cloud.destroy();
+  });
+});
+
+describe('fallback', () => {
+  test('uses the other connection until the preferred one is back', async () => {
+    let time = 0;
+    const local = await start(new MockLocalBoard());
+    const cloud = await start(new MockCloud());
+    const cloudBoard = cloud.addBoard('token');
+    const transport = new FallbackTransport({
+      primary: new LocalTransport({
+        geometry: createGeometry('flagship'),
+        tiles: [{
+          row: 0, col: 0, host: local.host, key: 'local-key',
+        }],
+        ...fast,
+      }),
+      secondary: new CloudTransport({ token: 'token', baseUrl: cloud.url, now: () => time }),
+      now: () => time,
+    });
+
+    assert.equal((await transport.write(createGrid(6, 22, 1))).via, 'local');
+    const { port } = local;
+    await local.stop();
+    assert.equal((await transport.write(createGrid(6, 22, 2))).via, 'cloud');
+    assert.equal(cloudBoard.grid[0][0], 2);
+    assert.equal(transport.kind, 'cloud');
+    assert.equal(transport.primaryError?.code, 'unreachable');
+
+    // Still avoids the local connection, although it is back
+    await local.start(port);
+    assert.equal((await transport.read()).via, 'cloud');
+    time += COOLDOWN;
+    assert.equal((await transport.read()).via, 'local');
+    assert.equal(transport.primaryError, null);
+    transport.destroy();
+  });
+
+  test('reports the preferred connection when both fail', async () => {
+    const local = await start(new MockLocalBoard());
+    const cloud = await start(new MockCloud());
+    const transport = new FallbackTransport({
+      primary: new LocalTransport({
+        geometry: createGeometry('flagship'),
+        tiles: [{
+          row: 0, col: 0, host: local.host, key: 'wrong',
+        }],
+        ...fast,
+      }),
+      secondary: new CloudTransport({ token: 'unknown', baseUrl: cloud.url }),
+    });
+    await assert.rejects(transport.read(), hasCode('invalid_key'));
+  });
+
+  test('does not hide that the board is muted', async () => {
+    const local = await start(new MockLocalBoard());
+    const cloud = await start(new MockCloud());
+    cloud.addBoard('token', { muted: true });
+    const transport = new FallbackTransport({
+      primary: new CloudTransport({ token: 'token', baseUrl: cloud.url }),
+      secondary: new LocalTransport({
+        geometry: createGeometry('flagship'),
+        tiles: [{
+          row: 0, col: 0, host: local.host, key: 'local-key',
+        }],
+      }),
+    });
+    await assert.rejects(transport.write(createGrid(6, 22, 1)), hasCode('muted'));
+    assert.equal(local.writes().length, 0);
+  });
+});

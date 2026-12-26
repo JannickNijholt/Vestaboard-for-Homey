@@ -1,0 +1,29 @@
+{
+  "name": "com.jannicknijholt.vestaboard",
+  "version": "1.0.0",
+  "description": "Vestaboard app for Homey: Flagship, Note and Note Arrays over the Local API or the Vestaboard cloud",
+  "private": true,
+  "main": "app.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node scripts/build-views.js",
+    "build:assets": "node scripts/build-assets.js",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test test/*.test.js",
+    "test:ui": "node --test test/ui/*.test.js",
+    "test:oracle": "node scripts/compare-vbml.js",
+    "validate": "homey app validate --level publish",
+    "check": "npm run build && npm run lint && npm run typecheck && npm test && npm run validate"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.8",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
+    "homey-apps-sdk-v3-types": "^1.8.4",
+    "typescript": "^5.9.3"
+  }
+}
