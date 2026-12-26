@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "The message !{{contains|doesn't contain}} a text",
+    "nl": "Het bericht bevat !{{|niet}} een tekst"
+  },
+  "titleFormatted": {
+    "en": "The message !{{contains|doesn't contain}} [[text]]",
+    "nl": "Het bericht bevat !{{|niet}} [[text]]"
+  },
+  "hint": {
+    "en": "Ignores capitals and accents.",
+    "nl": "Let niet op hoofdletters en accenten."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "text",
+      "name": "text",
+      "title": {
+        "en": "Text",
+        "nl": "Tekst"
+      },
+      "placeholder": {
+        "en": "Text",
+        "nl": "Tekst"
+      }
+    }
+  ]
+}

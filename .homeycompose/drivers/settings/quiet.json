@@ -1,0 +1,40 @@
+{
+  "type": "group",
+  "label": {
+    "en": "Quiet hours",
+    "nl": "Stille uren"
+  },
+  "children": [
+    {
+      "id": "quiet_enabled",
+      "type": "checkbox",
+      "label": {
+        "en": "Keep the board still",
+        "nl": "Het bord stil houden"
+      },
+      "value": false,
+      "hint": {
+        "en": "The last message follows afterwards. Temporary messages are skipped, and urgent ones always appear.",
+        "nl": "Het laatste bericht volgt na afloop. Tijdelijke berichten vervallen, dringende verschijnen altijd."
+      }
+    },
+    {
+      "id": "quiet_start",
+      "type": "text",
+      "label": {
+        "en": "From",
+        "nl": "Van"
+      },
+      "value": "22:00"
+    },
+    {
+      "id": "quiet_end",
+      "type": "text",
+      "label": {
+        "en": "Until",
+        "nl": "Tot"
+      },
+      "value": "07:00"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "A temporary message !{{is|isn't}} showing",
+    "nl": "Er staat !{{een|geen}} tijdelijk bericht op"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ]
+}

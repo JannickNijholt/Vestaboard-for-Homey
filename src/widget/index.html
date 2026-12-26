@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- style: src/shared/board.css -->
+  <!-- style: src/widget/widget.css -->
+</head>
+<body class="homey-widget-full">
+  <div id="root">
+    <div id="board" role="img"></div>
+    <div id="status" class="status" hidden>
+      <span id="status-text"></span>
+      <button type="button" id="end-temporary" class="link" data-text="widget.end_now" hidden></button>
+    </div>
+    <form id="composer" hidden>
+      <div class="entry">
+        <textarea id="text" rows="1" data-placeholder="widget.placeholder" data-label="widget.placeholder" enterkeyhint="enter"></textarea>
+        <button type="submit" id="send" class="icon" data-label="widget.send">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="tools" hidden>
+        <div id="chips" class="chips"></div>
+        <div class="options">
+          <select id="duration" data-label="widget.duration.label"></select>
+          <select id="design" data-label="widget.design" hidden></select>
+          <button type="button" id="clear" class="link" data-text="widget.clear"></button>
+          <button type="button" id="cancel" class="link" data-text="widget.cancel"></button>
+        </div>
+      </div>
+    </form>
+  </div>
+  <!-- scripts: library src/shared/dom.js src/shared/board.js src/widget/widget.js -->
+</body>
+</html>

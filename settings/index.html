@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
+<style>
+.vb-board {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--vb-frame);
+  user-select: none;
+  -webkit-user-select: none;
+  /* A board reads from left to right in every language */
+  direction: ltr;
+}
+
+.vb-flap {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--vb-flap);
+  color: var(--vb-ink);
+  font-family: Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  white-space: pre;
+}
+
+/* The line between both halves of a flap */
+.vb-flap::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: var(--vb-line-width);
+  background: var(--vb-line);
+}
+
+.vb-flap.is-chip::after {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.vb-flap.is-heart {
+  color: var(--vb-heart);
+}
+
+.vb-flap.is-turning {
+  animation: vb-turn 70ms linear;
+}
+
+@keyframes vb-turn {
+  from { transform: scaleY(0.55); }
+  to { transform: scaleY(1); }
+}
+
+.vb-board.is-unknown .vb-flap {
+  opacity: 0.45;
+}
+
+.vb-board.is-editable {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vb-flap.is-cursor {
+  outline: 2px solid #2083d5;
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-flap.is-turning { animation: none; }
+}
+</style>
+<style>
+[hidden] { display: none !important; }
+main { max-width: 720px; padding-bottom: 32px; }
+h2 { margin: 24px 0 12px; font-size: 18px; font-weight: 600; }
+.quiet { margin: 8px 0 14px; opacity: 0.7; font-size: 14px; line-height: 1.45; }
+.error { color: #c22418; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-bottom: 18px; }
+.item { min-width: 0; margin-bottom: 18px; }
+.grid .item { margin-bottom: 0; }
+.item h3 { overflow: hidden; margin: 8px 0 4px; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.item h3 small { opacity: 0.6; font-weight: 400; }
+.item .links { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.item .links button { padding: 6px 0; border: 0; background: none; color: #0082fa; font: inherit; font-size: 14px; cursor: pointer; }
+.item .links button.is-danger { color: #c22418; }
+.item .links select { max-width: 180px; padding: 4px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 14px; }
+
+#canvas { outline: none; }
+#canvas:focus-visible { box-shadow: 0 0 0 3px rgba(32, 131, 213, 0.5); }
+
+/* Brings up the keyboard on phones, without being seen */
+#typing { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
+
+.tools { display: flex; align-items: stretch; gap: 8px; margin: 14px 0 0; }
+.tool { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 40px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 8px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.palette { display: flex; flex: 1; gap: 6px; min-width: 0; }
+.palette button { flex: 1; min-width: 0; height: 40px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 6px; cursor: pointer; }
+.tools .is-selected { outline: 3px solid #2083d5; outline-offset: 1px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+#place { margin-top: 8px; }
+</style>
+</head>
+<body>
+  <header class="homey-header">
+    <h1 class="homey-title" data-text="settings.title"></h1>
+    <p class="homey-subtitle" data-text="settings.subtitle"></p>
+  </header>
+
+  <main id="overview">
+    <section>
+      <h2 data-text="settings.designs"></h2>
+      <p id="no-designs" class="quiet" data-text="settings.no_designs" hidden></p>
+      <div id="designs" class="grid"></div>
+      <button type="button" id="new" class="homey-button-primary-full" data-text="settings.new_design"></button>
+    </section>
+    <section>
+      <h2 data-text="settings.boards"></h2>
+      <p id="no-boards" class="quiet" data-text="settings.no_boards" hidden></p>
+      <div id="boards"></div>
+    </section>
+  </main>
+
+  <main id="editor" hidden>
+    <div id="canvas" tabindex="0" role="application" data-label="settings.canvas"></div>
+    <input id="typing" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-hidden="true" tabindex="-1">
+
+    <div class="tools" role="toolbar">
+      <button type="button" id="tool-text" class="tool" data-label="settings.tool_text">Aa</button>
+      <div id="palette" class="palette"></div>
+      <button type="button" id="tool-erase" class="tool" data-label="settings.tool_erase">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 19h11M5 14l8-8a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3l-7 7H9l-4-4a1 1 0 0 1 0-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <p id="tool-hint" class="quiet"></p>
+
+    <div class="actions">
+      <button type="button" id="undo" class="homey-button-secondary-shadow" data-text="settings.undo"></button>
+      <button type="button" id="fill" class="homey-button-secondary-shadow" data-text="settings.fill"></button>
+      <button type="button" id="wipe" class="homey-button-secondary-shadow" data-text="settings.wipe"></button>
+    </div>
+
+    <div class="homey-form-group">
+      <label class="homey-form-label" for="name" data-text="settings.name"></label>
+      <input class="homey-form-input" id="name" type="text" maxlength="60">
+    </div>
+    <div class="homey-form-group">
+      <label class="homey-form-label" for="size" data-text="settings.size"></label>
+      <select class="homey-form-select" id="size"></select>
+    </div>
+    <div class="homey-form-group" id="placed-group">
+      <label class="homey-form-label" for="placed" data-text="settings.place_text"></label>
+      <textarea class="homey-form-textarea" id="placed" rows="2"></textarea>
+      <button type="button" id="place" class="homey-button-secondary-shadow" data-text="settings.place"></button>
+    </div>
+
+    <p id="editor-error" class="error" role="alert" hidden></p>
+    <button type="button" id="save" class="homey-button-primary-full" data-text="settings.save"></button>
+    <button type="button" id="close" class="homey-button-transparent" data-text="settings.close"></button>
+  </main>
+<script>
+(() => {
+const VB = (() => {
+  'use strict';
+  const cache = {};
+  const load = (path) => {
+    const name = path.split('/').pop();
+    if (!cache[name]) {
+      const module = { exports: {} };
+      cache[name] = module;
+      modules[name](module, module.exports, load);
+    }
+    return cache[name].exports;
+  };
+  const modules = {
+  "errors": (module, exports, require) => {
+/**
+ * Error codes shared by the transports, the board engine and the user interface.
+ * Every code has a translation under `errors.<code>` in the locale files.
+ */
+const ErrorCode = Object.freeze({
+  UNREACHABLE: 'unreachable',
+  TIMEOUT: 'timeout',
+  HOST_NOT_FOUND: 'host_not_found',
+  INVALID_KEY: 'invalid_key',
+  INVALID_TOKEN: 'invalid_token',
+  NO_PAIRED_BOARD: 'no_paired_board',
+  NOT_A_VESTABOARD: 'not_a_vestaboard',
+  MUTED: 'muted',
+  RATE_LIMITED: 'rate_limited',
+  REJECTED: 'rejected',
+  SERVER_ERROR: 'server_error',
+  BAD_RESPONSE: 'bad_response',
+  WRONG_SIZE: 'wrong_size',
+  WRONG_MODEL: 'wrong_model',
+  INVALID_VBML: 'invalid_vbml',
+  CLOUD_REQUIRED: 'cloud_required',
+  LOCAL_REQUIRED: 'local_required',
+  NOT_CONFIGURED: 'not_configured',
+  ALREADY_PAIRED: 'already_paired',
+  DESIGN_NOT_FOUND: 'design_not_found',
+  DESIGN_WRONG_SIZE: 'design_wrong_size',
+  NAME_REQUIRED: 'name_required',
+  TOO_MANY_DESIGNS: 'too_many_designs',
+  INVALID_ADDRESS: 'invalid_address',
+  INVALID_TIME: 'invalid_time',
+  BOARD_NOT_FOUND: 'board_not_found',
+});
+
+/**
+ * Codes for which the other connection of a board is worth a try.
+ *
+ * @type {Set<string>}
+ */
+const CONNECTIVITY_CODES = new Set([
+  ErrorCode.UNREACHABLE,
+  ErrorCode.TIMEOUT,
+  ErrorCode.HOST_NOT_FOUND,
+  ErrorCode.NOT_A_VESTABOARD,
+  ErrorCode.SERVER_ERROR,
+  ErrorCode.BAD_RESPONSE,
+]);
+
+/**
+ * Codes that only the user can fix, by entering new credentials.
+ *
+ * @type {Set<string>}
+ */
+const CREDENTIAL_CODES = new Set([
+  ErrorCode.INVALID_KEY,
+  ErrorCode.INVALID_TOKEN,
+  ErrorCode.NO_PAIRED_BOARD,
+  ErrorCode.NOT_CONFIGURED,
+]);
+
+class VestaboardError extends Error {
+
+  /**
+   * @param {string} code One of {@link ErrorCode}.
+   * @param {string} [message] Technical description, for logs.
+   * @param {object} [details]
+   * @param {Record<string, string|number>} [details.tokens] For the translation.
+   * @param {number} [details.status] HTTP status.
+   * @param {unknown} [details.cause]
+   * @param {boolean} [details.sent] Whether the request may have reached the board.
+   * @param {number} [details.retryAfter] Milliseconds to wait before trying again.
+   */
+  constructor(code, message, details = {}) {
+    super(message || code);
+    this.name = 'VestaboardError';
+    this.code = code;
+    this.tokens = details.tokens || {};
+    this.status = details.status;
+    this.sent = details.sent ?? false;
+    this.retryAfter = details.retryAfter;
+    if (details.cause !== undefined) this.cause = details.cause;
+  }
+
+  get isConnectivity() {
+    return CONNECTIVITY_CODES.has(this.code);
+  }
+
+  get isCredentials() {
+    return CREDENTIAL_CODES.has(this.code);
+  }
+
+}
+
+/**
+ * Turn any error into a sentence for the user, in their language.
+ *
+ * @param {{ __: (key: string, tokens?: object) => string }} homey
+ * @param {any} error
+ * @returns {string}
+ */
+function translateError(homey, error) {
+  if (error instanceof VestaboardError || (error && error.name === 'VestaboardError')) {
+    const key = `errors.${error.code}`;
+    const text = homey.__(key, error.tokens);
+    if (text && text !== key) return text;
+  }
+  return (error && error.message) || String(error);
+}
+
+module.exports = { ErrorCode, VestaboardError, translateError };
+  },
+  "characters": (module, exports, require) => {
+/**
+ * Vestaboard character codes.
+ *
+ * The colour chips follow the meaning the Cloud API gives them, on every board:
+ * 69 looks white and 70 looks black. The Local API swaps the two on a white
+ * Vestaboard; the local transport takes care of that.
+ *
+ * @see https://docs.vestaboard.com/docs/characterCodes
+ */
+const BLANK = 0;
+const SPECIAL = 62; // Degree sign, or a heart on Notes and newer Flagships
+const FILLED = 71;
+
+const CHIP = Object.freeze({
+  red: 63,
+  orange: 64,
+  yellow: 65,
+  green: 66,
+  blue: 67,
+  violet: 68,
+  white: 69,
+  black: 70,
+  filled: FILLED,
+});
+
+/** Markers in an encoded text that aren't characters on the board. */
+const NEWLINE = -1;
+const SPRING = -2;
+
+/** @type {Record<string, number>} */
+const CODE_BY_CHAR = { ' ': BLANK };
+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((char, index) => {
+  CODE_BY_CHAR[char] = index + 1;
+});
+'1234567890'.split('').forEach((char, index) => {
+  CODE_BY_CHAR[char] = index + 27;
+});
+Object.assign(CODE_BY_CHAR, {
+  '!': 37,
+  '@': 38,
+  '#': 39,
+  $: 40,
+  '(': 41,
+  ')': 42,
+  '-': 44,
+  '+': 46,
+  '&': 47,
+  '=': 48,
+  ';': 49,
+  ':': 50,
+  '\'': 52,
+  '"': 53,
+  '%': 54,
+  ',': 55,
+  '.': 56,
+  '/': 59,
+  '?': 60,
+});
+
+/** @type {Record<number, string>} */
+const CHAR_BY_CODE = Object.fromEntries(
+  Object.entries(CODE_BY_CHAR).map(([char, code]) => [code, char]),
+);
+
+const VALID_CODES = new Set([
+  ...Object.values(CODE_BY_CHAR), SPECIAL, ...Object.values(CHIP),
+]);
+
+/** @type {Record<number, string>} */
+const EMOJI_BY_CHIP = {
+  63: '🟥', 64: '🟧', 65: '🟨', 66: '🟩', 67: '🟦', 68: '🟪', 69: '⬜', 70: '⬛', 71: '⬜',
+};
+
+/**
+ * Characters without a flap of their own, and what to show instead. Currencies
+ * are written out, as showing euros as "$" would be misleading.
+ *
+ * @type {Record<string, string>}
+ */
+const REPLACEMENTS = {
+  '\t': ' ',
+  '\u00a0': ' ',
+  '\u2009': ' ',
+  '\u202f': ' ',
+  '…': '...',
+  '‘': '\'',
+  '’': '\'',
+  '‚': ',',
+  '‛': '\'',
+  '`': '\'',
+  '´': '\'',
+  '′': '\'',
+  '“': '"',
+  '”': '"',
+  '„': '"',
+  '″': '"',
+  '«': '"',
+  '»': '"',
+  '‹': '\'',
+  '›': '\'',
+  '‐': '-',
+  '‑': '-',
+  '‒': '-',
+  '–': '-',
+  '—': '-',
+  '―': '-',
+  '−': '-',
+  '_': '-',
+  '~': '-',
+  '•': '-',
+  '·': '-',
+  '[': '(',
+  ']': ')',
+  '{': '(',
+  '}': ')',
+  '\\': '/',
+  '⁄': '/',
+  '÷': '/',
+  '×': 'X',
+  '±': '+/-',
+  '¿': '?',
+  '¡': '!',
+  '€': 'EUR',
+  '£': 'GBP',
+  '¥': 'YEN',
+  '¢': 'CT',
+  'ß': 'SS',
+  'ẞ': 'SS',
+  'Æ': 'AE',
+  'Œ': 'OE',
+  'Ø': 'O',
+  'Ł': 'L',
+  'Đ': 'D',
+  'Ð': 'D',
+  'Þ': 'TH',
+  'Ħ': 'H',
+  'Ŋ': 'NG',
+  'ı': 'I',
+  '⬆': '+',
+  '⬇': '-',
+};
+
+const DEGREES = new Set(['°', 'º', '˚']);
+
+const HEARTS = new Set(['❤', '♥', '♡', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💗', '💖', '💕', '🩷', '🩵', '🩶']);
+
+/** @type {Record<string, number>} */
+const CHIP_BY_EMOJI = {
+  '🟥': 63,
+  '🔴': 63,
+  '🟧': 64,
+  '🟠': 64,
+  '🟨': 65,
+  '🟡': 65,
+  '🟩': 66,
+  '🟢': 66,
+  '🟦': 67,
+  '🔵': 67,
+  '🟪': 68,
+  '🟣': 68,
+  '⬜': 69,
+  '⚪': 69,
+  '◻': 69,
+  '⬛': 70,
+  '⚫': 70,
+  '◼': 70,
+};
+
+/**
+ * Names that can be used between braces, such as `{red}` or `{rood}`.
+ *
+ * @type {Record<string, number>}
+ */
+const CODE_BY_NAME = {
+  red: 63,
+  orange: 64,
+  yellow: 65,
+  green: 66,
+  blue: 67,
+  violet: 68,
+  purple: 68,
+  white: 69,
+  black: 70,
+  filled: 71,
+  rood: 63,
+  oranje: 64,
+  geel: 65,
+  groen: 66,
+  blauw: 67,
+  paars: 68,
+  wit: 69,
+  zwart: 70,
+  blank: BLANK,
+  space: BLANK,
+  spatie: BLANK,
+  degree: SPECIAL,
+  heart: SPECIAL,
+  hart: SPECIAL,
+  fill: SPRING,
+};
+
+/** @param {any} code */
+function isValidCode(code) {
+  return VALID_CODES.has(code);
+}
+
+/**
+ * Codes for a single character, or an empty array when the board can't show it.
+ *
+ * @param {string} char
+ * @param {boolean} heart Whether flap 62 is a heart rather than a degree sign.
+ * @returns {number[]}
+ */
+function encodeChar(char, heart) {
+  if (char === '\n') return [NEWLINE];
+  if (CHIP_BY_EMOJI[char] !== undefined) return [CHIP_BY_EMOJI[char]];
+  // A board has a degree sign or a heart, never both. Without a degree sign
+  // "21°C" is best read as "21C"; without a heart a red chip comes closest.
+  if (DEGREES.has(char)) return heart ? [] : [SPECIAL];
+  if (HEARTS.has(char)) return heart ? [SPECIAL] : [CHIP.red];
+
+  const upper = char.toUpperCase();
+  if (CODE_BY_CHAR[upper] !== undefined) return [CODE_BY_CHAR[upper]];
+  const replacement = REPLACEMENTS[char] ?? REPLACEMENTS[upper];
+  if (replacement !== undefined) {
+    return Array.from(replacement, (part) => CODE_BY_CHAR[part]);
+  }
+
+  // Accented letters, superscripts, ligatures and the like
+  const parts = Array.from(char.normalize('NFKD')).filter((part) => !/\p{M}/u.test(part));
+  if (parts.length === 0 || (parts.length === 1 && parts[0] === char)) {
+    // Some letters only change through their upper case, such as "ŉ"
+    return upper !== char && upper.length > 1
+      ? Array.from(upper).flatMap((part) => encodeChar(part, heart))
+      : [];
+  }
+  return parts.flatMap((part) => encodeChar(part, heart));
+}
+
+/**
+ * Convert text into character codes, {@link NEWLINE} and {@link SPRING}.
+ *
+ * Besides plain characters the text may hold codes between braces, such as
+ * `{63}`, `{red}` or `{fill}`.
+ *
+ * @param {string} text
+ * @param {{ heart?: boolean, strict?: boolean }} [options]
+ *   `strict` throws on an unknown code between braces instead of showing the
+ *   braces as parentheses.
+ * @returns {number[]}
+ */
+function encodeText(text, { heart = false, strict = false } = {}) {
+  /** @type {number[]} */
+  const codes = [];
+  const normalized = String(text ?? '').replace(/\r\n?|\u2028|\u2029/g, '\n');
+  for (const part of normalized.split(/(\{[^{}\n]*\})/)) {
+    if (/^\{[^{}\n]*\}$/.test(part)) {
+      const name = part.slice(1, -1).trim().toLowerCase();
+      const code = /^\d+$/.test(name) ? Number(name) : CODE_BY_NAME[name];
+      if (code === SPRING || isValidCode(code)) {
+        codes.push(code);
+        continue;
+      }
+      if (strict) throw new RangeError(`Invalid character code: ${part}`);
+    }
+    for (const char of part) codes.push(...encodeChar(char, heart));
+  }
+  return codes;
+}
+
+/**
+ * @param {number} code
+ * @param {{ heart?: boolean }} [options]
+ * @returns {string}
+ */
+function decodeCode(code, { heart = false } = {}) {
+  if (code === SPECIAL) return heart ? '❤' : '°';
+  return CHAR_BY_CODE[code] ?? EMOJI_BY_CHIP[code] ?? ' ';
+}
+
+/** @param {number} code */
+function isChip(code) {
+  return code >= CHIP.red && code <= CHIP.filled;
+}
+
+/**
+ * The words on a board as one line of text. Colour chips are decoration and
+ * only appear when there is nothing else to read.
+ *
+ * @param {number[][]} grid
+ * @param {{ heart?: boolean }} [options]
+ * @returns {string}
+ */
+function gridToText(grid, options = {}) {
+  const words = grid
+    .map((row) => row.map((code) => (isChip(code) ? ' ' : decodeCode(code, options))).join('').trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ');
+  if (words) return words;
+  const chips = new Set(grid.flat().filter(isChip).map((code) => EMOJI_BY_CHIP[code]));
+  return Array.from(chips).join('');
+}
+
+/**
+ * A board as text, line by line and including colour chips.
+ *
+ * @param {number[][]} grid
+ * @param {{ heart?: boolean }} [options]
+ * @returns {string}
+ */
+function gridToLines(grid, options = {}) {
+  return grid
+    .map((row) => row.map((code) => decodeCode(code, options)).join('').trimEnd())
+    .join('\n');
+}
+
+module.exports = {
+  BLANK,
+  SPECIAL,
+  CHIP,
+  NEWLINE,
+  SPRING,
+  CHAR_BY_CODE,
+  CODE_BY_CHAR,
+  CODE_BY_NAME,
+  VALID_CODES,
+  isValidCode,
+  isChip,
+  encodeText,
+  decodeCode,
+  gridToText,
+  gridToLines,
+};
+  },
+  "grid": (module, exports, require) => {
+const { isValidCode, BLANK, CHIP } = require('./characters');
+const { VestaboardError, ErrorCode } = require('./errors');
+
+/** @typedef {number[][]} Grid Character codes, by row and then by column. */
+
+/**
+ * @param {number} rows
+ * @param {number} cols
+ * @param {number} [code]
+ * @returns {Grid}
+ */
+function createGrid(rows, cols, code = BLANK) {
+  return Array.from({ length: rows }, () => new Array(cols).fill(code));
+}
+
+/** @param {Grid} grid */
+function cloneGrid(grid) {
+  return grid.map((row) => row.slice());
+}
+
+/**
+ * @param {Grid|null|undefined} a
+ * @param {Grid|null|undefined} b
+ */
+function gridsEqual(a, b) {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((row, y) => row.length === b[y].length && row.every((code, x) => code === b[y][x]));
+}
+
+/** @param {any} value */
+function isGrid(value) {
+  return Array.isArray(value)
+    && value.length > 0
+    && Array.isArray(value[0])
+    && value[0].length > 0
+    && value.every((row) => Array.isArray(row)
+      && row.length === value[0].length
+      && row.every((code) => Number.isInteger(code)));
+}
+
+/**
+ * Check a grid against the size of a board.
+ *
+ * @param {any} value
+ * @param {{ rows: number, cols: number }} size
+ * @returns {Grid}
+ */
+function assertGrid(value, { rows, cols }) {
+  if (!isGrid(value)) {
+    throw new VestaboardError(ErrorCode.INVALID_VBML, 'Not a two-dimensional array of character codes', {
+      tokens: { detail: 'Not rows of character codes with the same length' },
+    });
+  }
+  if (value.length !== rows || value[0].length !== cols) {
+    throw new VestaboardError(
+      ErrorCode.WRONG_SIZE,
+      `Expected ${cols}x${rows}, got ${value[0].length}x${value.length}`,
+      { tokens: { expected: `${cols} × ${rows}`, actual: `${value[0].length} × ${value.length}` } },
+    );
+  }
+  for (const row of value) {
+    for (const code of row) {
+      if (!isValidCode(code)) {
+        throw new VestaboardError(ErrorCode.INVALID_VBML, `Invalid character code ${code}`, {
+          tokens: { detail: `Invalid character code: ${code}` },
+        });
+      }
+    }
+  }
+  return value;
+}
+
+/**
+ * The chip that looks the same as an empty flap.
+ *
+ * @param {'black'|'white'} boardColor
+ */
+function blankChip(boardColor) {
+  return boardColor === 'white' ? CHIP.white : CHIP.black;
+}
+
+/**
+ * Whether a grid shows nothing. A chip in the colour of the board counts as
+ * empty: the eye can't tell the difference.
+ *
+ * @param {Grid|null|undefined} grid
+ * @param {'black'|'white'} [boardColor]
+ */
+function isBlank(grid, boardColor = 'black') {
+  if (!grid) return false;
+  const chip = blankChip(boardColor);
+  return grid.every((row) => row.every((code) => code === BLANK || code === chip));
+}
+
+/**
+ * Replace the "filled" chip, which the Local API doesn't know, by the chip with
+ * the same look: white on a black board and black on a white board.
+ *
+ * @param {Grid} grid
+ * @param {'black'|'white'} boardColor
+ * @returns {Grid}
+ */
+function resolveFilled(grid, boardColor) {
+  const chip = boardColor === 'white' ? CHIP.black : CHIP.white;
+  return grid.map((row) => row.map((code) => (code === CHIP.filled ? chip : code)));
+}
+
+/**
+ * Cut the part of one physical board out of a large grid.
+ *
+ * @param {Grid} grid
+ * @param {number} top
+ * @param {number} left
+ * @param {number} rows
+ * @param {number} cols
+ * @returns {Grid}
+ */
+function sliceGrid(grid, top, left, rows, cols) {
+  return grid.slice(top, top + rows).map((row) => row.slice(left, left + cols));
+}
+
+/**
+ * Copy a grid into a larger one, in place. Whatever falls outside is dropped.
+ *
+ * @param {Grid} target
+ * @param {Grid} source
+ * @param {number} top
+ * @param {number} left
+ */
+function pasteGrid(target, source, top, left) {
+  source.forEach((row, y) => {
+    const targetRow = target[top + y];
+    if (!targetRow) return;
+    row.forEach((code, x) => {
+      const col = left + x;
+      if (col >= 0 && col < targetRow.length) targetRow[col] = code;
+    });
+  });
+  return target;
+}
+
+module.exports = {
+  createGrid,
+  cloneGrid,
+  gridsEqual,
+  isGrid,
+  assertGrid,
+  blankChip,
+  isBlank,
+  resolveFilled,
+  sliceGrid,
+  pasteGrid,
+};
+  },
+  "layout": (module, exports, require) => {
+const { BLANK, NEWLINE, SPRING, encodeText, isChip } = require('./characters');
+const { createGrid } = require('./grid');
+
+/** @typedef {'left'|'center'|'right'|'justified'} Justify */
+/** @typedef {'top'|'center'|'bottom'|'justified'} Align */
+
+/** @type {readonly Justify[]} */
+const JUSTIFY = Object.freeze(['left', 'center', 'right', 'justified']);
+/** @type {readonly Align[]} */
+const ALIGN = Object.freeze(['top', 'center', 'bottom', 'justified']);
+
+/** @param {number[]} line */
+function trimEnd(line) {
+  let end = line.length;
+  while (end > 0 && line[end - 1] === BLANK) end -= 1;
+  return line.slice(0, end);
+}
+
+/** @param {number[]} line */
+function trimStart(line) {
+  let start = 0;
+  while (start < line.length && line[start] === BLANK) start += 1;
+  return line.slice(start);
+}
+
+/**
+ * Flaps a line takes up. Springs only fill what is left, so they don't count.
+ *
+ * @param {number[]} line
+ */
+function lineWidth(line) {
+  return line.filter((code) => code !== SPRING).length;
+}
+
+/**
+ * Break one line into as many as needed, preferably between words. Every colour
+ * chip is a word by itself, so a row of them continues on the next line.
+ *
+ * @param {number[]} codes
+ * @param {number} width
+ * @returns {number[][]}
+ */
+function wrapLine(codes, width) {
+  /** @type {number[][]} */
+  const lines = [];
+  /** @type {number[]} */
+  let line = [];
+  /** @type {number[]} */
+  let gap = [];
+  /** @type {number[]} */
+  let word = [];
+
+  const flushWord = () => {
+    if (word.length === 0) return;
+    if (lineWidth(line) + lineWidth(gap) + word.length > width) {
+      if (lineWidth(line) > 0) lines.push(line);
+      line = [];
+      gap = [];
+      // Words that don't fit on any line are cut into pieces
+      while (word.length > width) {
+        lines.push(word.slice(0, width));
+        word = word.slice(width);
+      }
+    }
+    line = [...line, ...gap, ...word];
+    gap = [];
+    word = [];
+  };
+
+  for (const code of codes) {
+    if (code === BLANK || code === SPRING) {
+      flushWord();
+      gap.push(code);
+    } else if (isChip(code)) {
+      flushWord();
+      word.push(code);
+      flushWord();
+    } else {
+      word.push(code);
+    }
+  }
+  flushWord();
+  // A spring at the end pushes the text before it to the left
+  if (gap.includes(SPRING)) line = [...line, ...gap.filter((code) => code === SPRING)];
+  lines.push(line);
+  return lines;
+}
+
+/**
+ * Give every spring in a line its share of the space that is left.
+ *
+ * @param {number[]} line
+ * @param {number} width
+ * @returns {number[]}
+ */
+function stretchLine(line, width) {
+  const springs = line.filter((code) => code === SPRING).length;
+  if (springs === 0) return line;
+  const space = Math.max(0, width - lineWidth(line));
+  let used = 0;
+  let seen = 0;
+  return line.flatMap((code) => {
+    if (code !== SPRING) return [code];
+    seen += 1;
+    const until = Math.floor((space * seen) / springs);
+    const share = until - used;
+    used = until;
+    return new Array(share).fill(BLANK);
+  });
+}
+
+/**
+ * Lay out character codes on a board, or on part of one.
+ *
+ * `justified` puts the text as a block in the middle of the board, with its
+ * lines starting below each other. This is what the Vestaboard app does.
+ *
+ * @param {number[]} codes From `encodeText`.
+ * @param {object} options
+ * @param {number} options.rows
+ * @param {number} options.cols
+ * @param {Justify} [options.justify]
+ * @param {Align} [options.align]
+ * @param {boolean} [options.keepSpaces] Keep spaces at the start of a line and
+ *   empty lines around the text, instead of dropping them like VBML does.
+ * @returns {{ grid: number[][], overflow: boolean }} `overflow` tells whether
+ *   part of the text didn't fit.
+ */
+function layoutCodes(codes, {
+  rows, cols, justify = 'left', align = 'top', keepSpaces = false,
+}) {
+  /** @type {number[][]} */
+  const sourceLines = [[]];
+  for (const code of codes) {
+    if (code === NEWLINE) sourceLines.push([]);
+    else sourceLines[sourceLines.length - 1].push(code);
+  }
+
+  let lines = sourceLines.flatMap((source) => wrapLine(
+    trimEnd(keepSpaces && justify === 'left' ? source : trimStart(source)),
+    cols,
+  ));
+  lines = lines.map((line) => stretchLine(line, cols));
+  if (!keepSpaces) {
+    while (lines.length > 0 && lines[0].length === 0) lines.shift();
+    while (lines.length > 0 && lines[lines.length - 1].length === 0) lines.pop();
+  }
+
+  const overflow = lines.length > rows;
+  if (overflow) lines = align === 'bottom' ? lines.slice(-rows) : lines.slice(0, rows);
+
+  const spareRows = rows - lines.length;
+  let top = 0;
+  if (align === 'center') top = Math.floor(spareRows / 2);
+  else if (align === 'justified') top = Math.ceil(spareRows / 2);
+  else if (align === 'bottom') top = spareRows;
+
+  const longest = Math.max(0, ...lines.map((line) => line.length));
+  const grid = createGrid(rows, cols);
+  lines.forEach((line, index) => {
+    let left = 0;
+    if (justify === 'center') left = Math.floor((cols - line.length) / 2);
+    else if (justify === 'justified') left = Math.floor((cols - longest) / 2);
+    else if (justify === 'right') left = cols - line.length;
+    line.forEach((code, offset) => {
+      grid[top + index][left + offset] = code;
+    });
+  });
+  return { grid, overflow };
+}
+
+/**
+ * Lay out plain text on a board.
+ *
+ * @param {string} text
+ * @param {{ rows: number, cols: number, justify?: Justify, align?: Align, heart?: boolean }} options
+ */
+function layoutText(text, options) {
+  return layoutCodes(encodeText(text, { heart: options.heart }), { keepSpaces: true, ...options });
+}
+
+/**
+ * Put every text on a line of its own, cutting off what doesn't fit.
+ *
+ * @param {string[]} texts
+ * @param {{ rows: number, cols: number, justify?: Justify, align?: Align, heart?: boolean }} options
+ */
+function layoutLines(texts, options) {
+  const { rows, cols, heart } = options;
+  let overflow = texts.length > rows;
+  /** @type {number[]} */
+  const codes = [];
+  texts.slice(0, rows).forEach((text, index) => {
+    let line = encodeText(text, { heart }).map((code) => (code === NEWLINE ? BLANK : code));
+    if (lineWidth(line) > cols) {
+      overflow = true;
+      let used = 0;
+      line = line.filter((code) => {
+        if (code === SPRING) return true;
+        used += 1;
+        return used <= cols;
+      });
+    }
+    if (index > 0) codes.push(NEWLINE);
+    codes.push(...line);
+  });
+  const result = layoutCodes(codes, { keepSpaces: true, ...options });
+  return { grid: result.grid, overflow: overflow || result.overflow };
+}
+
+module.exports = {
+  JUSTIFY,
+  ALIGN,
+  layoutCodes,
+  layoutText,
+  layoutLines,
+};
+  },
+  "models": (module, exports, require) => {
+/**
+ * Physical Vestaboard models. A Note Array is a grid of Notes that acts as one
+ * large board; its size follows from the number of Notes.
+ */
+const FLAGSHIP = Object.freeze({ id: 'flagship', rows: 6, cols: 22 });
+const NOTE = Object.freeze({ id: 'note', rows: 3, cols: 15 });
+
+const MODELS = Object.freeze({ flagship: FLAGSHIP, note: NOTE });
+
+/** The arrangements the Vestaboard app offers. Any other grid works as well. */
+const NOTE_ARRAY_PRESETS = Object.freeze([
+  { tilesX: 2, tilesY: 1 },
+  { tilesX: 4, tilesY: 1 },
+  { tilesX: 1, tilesY: 2 },
+  { tilesX: 1, tilesY: 4 },
+  { tilesX: 2, tilesY: 2 },
+]);
+
+const MAX_TILES = 24;
+
+/**
+ * @typedef {object} Geometry
+ * @property {'flagship'|'note'|'note-array'} model
+ * @property {number} rows Rows of the whole board.
+ * @property {number} cols Columns of the whole board.
+ * @property {number} tilesX Number of physical boards next to each other.
+ * @property {number} tilesY Number of physical boards on top of each other.
+ * @property {number} tileRows Rows of one physical board.
+ * @property {number} tileCols Columns of one physical board.
+ */
+
+/**
+ * @param {'flagship'|'note'|'note-array'} model
+ * @param {number} [tilesX]
+ * @param {number} [tilesY]
+ * @returns {Geometry}
+ */
+function createGeometry(model, tilesX = 1, tilesY = 1) {
+  const base = model === 'flagship' ? FLAGSHIP : NOTE;
+  const x = model === 'note-array' ? tilesX : 1;
+  const y = model === 'note-array' ? tilesY : 1;
+  return {
+    model,
+    rows: base.rows * y,
+    cols: base.cols * x,
+    tilesX: x,
+    tilesY: y,
+    tileRows: base.rows,
+    tileCols: base.cols,
+  };
+}
+
+/**
+ * Recognise a board by the size of its message.
+ *
+ * @param {number} rows
+ * @param {number} cols
+ * @returns {Geometry|null} `null` for a size no Vestaboard has.
+ */
+function detectGeometry(rows, cols) {
+  if (rows === FLAGSHIP.rows && cols === FLAGSHIP.cols) return createGeometry('flagship');
+  if (rows === NOTE.rows && cols === NOTE.cols) return createGeometry('note');
+  if (rows > 0 && cols > 0 && rows % NOTE.rows === 0 && cols % NOTE.cols === 0) {
+    return createGeometry('note-array', cols / NOTE.cols, rows / NOTE.rows);
+  }
+  return null;
+}
+
+module.exports = {
+  MODELS,
+  NOTE_ARRAY_PRESETS,
+  MAX_TILES,
+  createGeometry,
+  detectGeometry,
+};
+  },
+  "theme": (module, exports, require) => {
+/**
+ * What a Vestaboard looks like. Shared by the images Homey shows and by the
+ * widget and the other views.
+ */
+
+/** Colours of the chips, by character code. */
+const CHIP_COLORS = Object.freeze({
+  63: '#da291c',
+  64: '#fa7400',
+  65: '#fcb81b',
+  66: '#1f9a44',
+  67: '#2083d5',
+  68: '#702f8a',
+  69: '#ffffff',
+  70: '#1b1c1e',
+});
+
+const BOARD_COLORS = Object.freeze({
+  black: {
+    frame: '#0d0d0e', flap: '#1b1c1e', line: '#0b0b0c', ink: '#f4f4f2',
+  },
+  white: {
+    frame: '#e3e3e6', flap: '#ffffff', line: '#dcdce0', ink: '#1b1c1e',
+  },
+});
+
+const HEART_COLOR = '#da291c';
+
+/** Sizes of the flaps and the space between them, in pixels. */
+const SIZES = Object.freeze({
+  flapWidth: 24, flapHeight: 41, gapX: 9, gapY: 17, margin: 26, seam: 6,
+});
+
+module.exports = {
+  CHIP_COLORS, BOARD_COLORS, HEART_COLOR, SIZES,
+};
+  },
+  };
+  return Object.assign({}, ...Object.keys(modules).map(load));
+})();
+
+/**
+ * Make an element.
+ *
+ * @example h('button', { class: 'big', onclick: save }, 'Save')
+ */
+function h(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  Object.entries(attributes).forEach(([name, value]) => {
+    if (value === undefined || value === null || value === false) return;
+    if (name.startsWith('on')) element.addEventListener(name.slice(2), value);
+    else if (name === 'value') element.value = value;
+    else element.setAttribute(name, value === true ? '' : value);
+  });
+  element.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
+  return element;
+}
+
+/** Text in the language of the user. */
+const t = (key, tokens) => Homey.__(key, tokens) || key;
+
+/** Fill in the texts of the elements that are already on the page. */
+function translatePage(root = document) {
+  root.querySelectorAll('[data-text]').forEach((element) => {
+    element.textContent = t(element.dataset.text);
+  });
+  root.querySelectorAll('[data-label]').forEach((element) => {
+    element.setAttribute('aria-label', t(element.dataset.label));
+    element.title = t(element.dataset.label);
+  });
+  root.querySelectorAll('[data-placeholder]').forEach((element) => {
+    element.placeholder = t(element.dataset.placeholder);
+  });
+}
+
+/**
+ * Draws a board that turns its flaps like a real one.
+ *
+ * @example
+ * const view = new BoardView(element);
+ * view.setBoard({ rows: 6, cols: 22, boardColor: 'black' });
+ * view.setGrid(grid);
+ */
+class BoardView {
+
+  constructor(element) {
+    this.element = element;
+    this.element.classList.add('vb-board');
+    this.flaps = [];
+    this.shown = null;
+    this.board = null;
+    this.animation = 0;
+    const resize = () => this.resize();
+    if (typeof ResizeObserver === 'undefined') window.addEventListener('resize', resize);
+    else new ResizeObserver(resize).observe(element);
+  }
+
+  /** @param {{ rows, cols, tileRows?, tileCols?, boardColor?, heart? }} board */
+  setBoard({
+    rows, cols, tileRows = rows, tileCols = cols, boardColor = 'black', heart = false,
+  }) {
+    const board = {
+      rows, cols, tileRows, tileCols, boardColor, heart,
+    };
+    const isSame = this.board && Object.keys(board).every((key) => board[key] === this.board[key]);
+    if (isSame) return;
+
+    const isSameSize = this.board && ['rows', 'cols', 'tileRows', 'tileCols'].every((key) => board[key] === this.board[key]);
+    this.board = board;
+    const colors = VB.BOARD_COLORS[boardColor];
+    Object.entries({ ...colors, heart: VB.HEART_COLOR }).forEach(([name, color]) => {
+      this.element.style.setProperty(`--vb-${name}`, color);
+    });
+    if (!isSameSize) this.build();
+    const grid = this.shown;
+    this.shown = null;
+    this.setGrid(isSameSize && grid ? grid : VB.createGrid(rows, cols), { animate: false });
+  }
+
+  build() {
+    const { rows, cols } = this.board;
+    this.stop();
+    this.shown = null;
+    this.element.textContent = '';
+    this.flaps = Array.from({ length: rows }, () => Array.from({ length: cols }, () => {
+      const flap = document.createElement('span');
+      flap.className = 'vb-flap';
+      this.element.append(flap);
+      return flap;
+    }));
+    this.width = 0;
+    this.resize();
+  }
+
+  /** Position of a flap in the units of `SIZES`. */
+  place(row, col) {
+    const {
+      flapWidth, flapHeight, gapX, gapY, margin, seam,
+    } = VB.SIZES;
+    const { tileRows, tileCols } = this.board;
+    return {
+      left: margin + col * (flapWidth + gapX) + Math.floor(col / tileCols) * seam,
+      top: margin + row * (flapHeight + gapY) + Math.floor(row / tileRows) * seam,
+    };
+  }
+
+  resize() {
+    const width = this.element.clientWidth;
+    if (!this.board || !width || width === this.width) return;
+    this.width = width;
+    const { rows, cols } = this.board;
+    const { flapWidth, flapHeight, margin } = VB.SIZES;
+    const last = this.place(rows - 1, cols - 1);
+    const unit = width / (last.left + flapWidth + margin);
+    const px = (value) => `${(value * unit).toFixed(2)}px`;
+    this.element.style.setProperty('--vb-line-width', px(1));
+    this.element.style.height = px(last.top + flapHeight + margin);
+    this.flaps.forEach((line, row) => line.forEach((flap, col) => {
+      const { left, top } = this.place(row, col);
+      Object.assign(flap.style, {
+        left: px(left), top: px(top), width: px(flapWidth), height: px(flapHeight), fontSize: px(33),
+      });
+    }));
+  }
+
+  paint(flap, code) {
+    const { heart, boardColor } = this.board;
+    const isChip = VB.isChip(code);
+    const isHeart = code === VB.SPECIAL && heart;
+    const chip = code === VB.CHIP.filled ? (boardColor === 'white' ? VB.CHIP.black : VB.CHIP.white) : code;
+    flap.classList.toggle('is-chip', isChip);
+    flap.classList.toggle('is-heart', isHeart);
+    flap.style.background = isChip ? VB.CHIP_COLORS[chip] : '';
+    flap.textContent = isChip || code === VB.BLANK ? '' : isHeart ? '♥' : VB.decodeCode(code);
+  }
+
+  stop() {
+    cancelAnimationFrame(this.animation);
+    this.animation = 0;
+  }
+
+  /**
+   * @param {number[][]|null} grid `null` when it isn't known what the board shows.
+   * @param {{ animate?: boolean }} [options]
+   */
+  setGrid(grid, { animate = true } = {}) {
+    this.element.classList.toggle('is-unknown', grid === null);
+    const next = grid ?? VB.createGrid(this.board.rows, this.board.cols);
+    if (next.length !== this.board.rows || next[0].length !== this.board.cols) return;
+    const previous = this.shown;
+    this.stop();
+    this.shown = VB.cloneGrid(next);
+
+    const isStill = !animate || !previous || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isStill) {
+      next.forEach((line, row) => line.forEach((code, col) => this.paint(this.flaps[row][col], code)));
+      return;
+    }
+
+    // Every flap turns past a few others before it reaches the right one
+    const turning = [];
+    next.forEach((line, row) => line.forEach((code, col) => {
+      if (code === previous[row][col]) {
+        this.paint(this.flaps[row][col], code);
+        return;
+      }
+      const turns = 3 + Math.floor(Math.random() * 5);
+      turning.push({
+        flap: this.flaps[row][col], code, turns, start: Math.random() * 250, turned: 0,
+      });
+    }));
+    const codes = [...VB.VALID_CODES];
+    let begin = null;
+    const step = (time) => {
+      begin ??= time;
+      let isBusy = false;
+      turning.forEach((item) => {
+        const due = Math.min(item.turns, Math.floor((time - begin - item.start) / 75) + 1);
+        if (due > item.turned) {
+          item.turned = due;
+          const isLast = due === item.turns;
+          this.paint(item.flap, isLast ? item.code : codes[Math.floor(Math.random() * codes.length)]);
+          item.flap.classList.remove('is-turning');
+          void item.flap.offsetWidth; // Starts the animation again
+          item.flap.classList.add('is-turning');
+        }
+        if (item.turned < item.turns) isBusy = true;
+      });
+      this.animation = isBusy ? requestAnimationFrame(step) : 0;
+    };
+    this.animation = requestAnimationFrame(step);
+  }
+
+  /** Change a single flap right away. */
+  setCode(row, col, code) {
+    this.shown[row][col] = code;
+    this.paint(this.flaps[row][col], code);
+  }
+
+  /** The flap at a point on the screen, or the nearest one. */
+  locate(clientX, clientY) {
+    const bounds = this.element.getBoundingClientRect();
+    const {
+      flapWidth, flapHeight, margin, gapX, gapY,
+    } = VB.SIZES;
+    const { rows, cols } = this.board;
+    const unit = (this.place(0, cols - 1).left + flapWidth + margin) / bounds.width;
+    const find = (value, count, size, gap, position) => {
+      for (let index = 0; index < count; index++) {
+        if (value < position(index) + size + gap / 2) return index;
+      }
+      return count - 1;
+    };
+    return {
+      row: find((clientY - bounds.top) * unit, rows, flapHeight, gapY, (row) => this.place(row, 0).top),
+      col: find((clientX - bounds.left) * unit, cols, flapWidth, gapX, (col) => this.place(0, col).left),
+    };
+  }
+
+}
+
+/** Settings of the app: drawing designs, and an overview of the boards. */
+let Homey = null;
+
+const find = (id) => document.getElementById(id);
+const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'white', 'black'];
+const MAX_UNDO = 50;
+
+const state = {
+  boards: [],
+  designs: [],
+  /** The design that is being changed. */
+  design: null,
+  /** `text`, `erase` or a code to paint with. */
+  tool: 'text',
+  cursor: { row: 0, col: 0 },
+  undo: [],
+  board: null,
+  isDirty: false,
+};
+const canvas = new BoardView(find('canvas'));
+
+const api = (method, path, body) => new Promise((resolve, reject) => {
+  Homey.api(method, path, body ?? null, (error, result) => {
+    if (error) reject(error instanceof Error ? error : new Error(error.message || String(error)));
+    else resolve(result);
+  });
+});
+
+const alertError = (error) => Homey.alert(error?.message || String(error), 'error');
+
+const confirmAction = (question) => new Promise((resolve) => {
+  Homey.confirm(question, 'warning', (error, isSure) => resolve(!error && Boolean(isSure)));
+});
+
+const sizeOf = (grid) => ({ rows: grid.length, cols: grid[0].length });
+
+/** How a design is best shown: like the board it was made for. */
+function getLook({ rows, cols }) {
+  const board = state.boards.find((candidate) => candidate.rows === rows && candidate.cols === cols);
+  const geometry = VB.detectGeometry(rows, cols);
+  return {
+    rows,
+    cols,
+    tileRows: geometry?.tileRows ?? rows,
+    tileCols: geometry?.tileCols ?? cols,
+    boardColor: board?.boardColor ?? 'black',
+    heart: board?.heart ?? geometry?.model !== 'flagship',
+  };
+}
+
+function drawBoard(grid, look) {
+  const element = h('div', { role: 'img', 'aria-label': grid ? VB.gridToText(grid, look) : '' });
+  const view = new BoardView(element);
+  view.setBoard(look);
+  view.setGrid(grid, { animate: false });
+  return element;
+}
+
+// Overview
+
+function renderDesigns() {
+  find('no-designs').hidden = state.designs.length > 0;
+  const designs = [...state.designs].sort((a, b) => a.name.localeCompare(b.name));
+  find('designs').replaceChildren(...designs.map((design) => {
+    const { rows, cols } = sizeOf(design.grid);
+    const usable = state.boards.filter((board) => board.rows >= rows && board.cols >= cols);
+    const target = usable.length > 1 && h('select', { 'aria-label': t('settings.board') }, usable.map(({ id, name }) => h('option', { value: id }, name)));
+    return h('div', { class: 'item' }, [
+      drawBoard(design.grid, getLook({ rows, cols })),
+      h('h3', {}, `${design.name} `, h('small', {}, `${cols} × ${rows}`)),
+      h('div', { class: 'links' }, [
+        h('button', { type: 'button', onclick: () => openEditor(design) }, t('settings.edit')),
+        h('button', { type: 'button', onclick: () => openEditor({ name: t('settings.copy_of', { name: design.name }), grid: design.grid }) }, t('settings.duplicate')),
+        h('button', { type: 'button', class: 'is-danger', onclick: () => removeDesign(design) }, t('settings.delete')),
+        usable.length > 0 && h('button', {
+          type: 'button', onclick: () => showOnBoard(design, target ? target.value : usable[0].id),
+        }, t('settings.show')),
+        target,
+      ]),
+    ]);
+  }));
+}
+
+function renderBoards() {
+  find('no-boards').hidden = state.boards.length > 0;
+  find('boards').replaceChildren(...state.boards.map((board) => h('div', { class: 'item' }, [
+    drawBoard(board.grid, board),
+    h('h3', {}, `${board.name} `, h('small', {}, `${board.cols} × ${board.rows}`)),
+    board.grid && h('div', { class: 'links' }, h('button', {
+      type: 'button', onclick: () => openEditor({ name: '', grid: board.grid }),
+    }, t('settings.use_board'))),
+  ])));
+}
+
+async function load() {
+  [state.boards, state.designs] = await Promise.all([api('GET', '/boards'), api('GET', '/designs')]);
+  renderDesigns();
+  renderBoards();
+}
+
+async function removeDesign({ id, name }) {
+  if (!await confirmAction(t('settings.delete_question', { name }))) return;
+  try {
+    await api('DELETE', `/designs/${encodeURIComponent(id)}`);
+    await load();
+  } catch (error) {
+    alertError(error);
+  }
+}
+
+/** The design with empty space around it, when the board is larger. */
+function centerOn(grid, { rows, cols }) {
+  const { rows: height, cols: width } = sizeOf(grid);
+  return VB.pasteGrid(VB.createGrid(rows, cols), grid, Math.floor((rows - height) / 2), Math.floor((cols - width) / 2));
+}
+
+async function showOnBoard({ grid }, boardId) {
+  const board = state.boards.find(({ id }) => id === boardId);
+  try {
+    const { outcome } = await api('POST', `/boards/${encodeURIComponent(boardId)}/grid`, { grid: centerOn(grid, board) });
+    if (outcome !== 'shown') Homey.alert(t(`settings.outcome.${outcome}`), 'info');
+  } catch (error) {
+    alertError(error);
+  }
+}
+
+// Editor
+
+function openEditor({ id, name, grid }) {
+  Object.assign(state, {
+    design: { id }, undo: [], cursor: { row: 0, col: 0 }, isDirty: false,
+  });
+  const size = sizeOf(grid);
+  find('name').value = name;
+  find('placed').value = '';
+  find('editor-error').hidden = true;
+  renderSizes(size);
+  setCanvas(grid);
+  selectTool('text', { focus: false });
+  find('overview').hidden = true;
+  find('editor').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function closeEditor() {
+  state.design = null;
+  find('editor').hidden = true;
+  find('overview').hidden = false;
+  window.scrollTo(0, 0);
+}
+
+function renderSizes(current) {
+  const sizes = new Map();
+  const add = (label, { rows, cols }) => {
+    const key = `${cols}x${rows}`;
+    if (!sizes.has(key)) sizes.set(key, `${label} (${cols} × ${rows})`);
+  };
+  add('Flagship', VB.MODELS.flagship);
+  add('Note', VB.MODELS.note);
+  VB.NOTE_ARRAY_PRESETS.forEach(({ tilesX, tilesY }) => add(`Note Array ${tilesX} × ${tilesY}`, VB.createGeometry('note-array', tilesX, tilesY)));
+  state.boards.forEach((board) => add(board.name, board));
+  add(t('settings.other_size'), current);
+  find('size').replaceChildren(...Array.from(sizes, ([value, label]) => h('option', { value }, label)));
+  find('size').value = `${current.cols}x${current.rows}`;
+}
+
+function setCanvas(grid) {
+  canvas.setBoard(getLook(sizeOf(grid)));
+  canvas.setGrid(grid, { animate: false });
+  find('canvas').classList.add('is-editable');
+  const { rows, cols } = sizeOf(grid);
+  state.cursor.row = Math.min(state.cursor.row, rows - 1);
+  state.cursor.col = Math.min(state.cursor.col, cols - 1);
+  drawCursor();
+  find('undo').disabled = state.undo.length === 0;
+}
+
+function drawCursor() {
+  const { row, col } = state.cursor;
+  find('canvas').querySelector('.is-cursor')?.classList.remove('is-cursor');
+  if (state.tool === 'text') canvas.flaps[row][col].classList.add('is-cursor');
+}
+
+function remember() {
+  state.undo.push(VB.cloneGrid(canvas.shown));
+  if (state.undo.length > MAX_UNDO) state.undo.shift();
+  state.isDirty = true;
+  find('undo').disabled = false;
+}
+
+function selectTool(tool, { focus = true } = {}) {
+  state.tool = tool;
+  find('tool-text').classList.toggle('is-selected', tool === 'text');
+  find('tool-erase').classList.toggle('is-selected', tool === 'erase');
+  find('palette').childNodes.forEach((button) => button.classList.toggle('is-selected', Number(button.dataset.code) === tool));
+  find('tool-hint').textContent = t(tool === 'text' ? 'settings.hint_text' : 'settings.hint_paint');
+  find('fill').disabled = tool === 'text';
+  drawCursor();
+  if (tool === 'text' && focus) find('typing').focus({ preventScroll: true });
+}
+
+const getPaint = () => (state.tool === 'erase' ? VB.BLANK : state.tool);
+
+function moveCursor(steps) {
+  const { rows, cols } = canvas.board;
+  const position = state.cursor.row * cols + state.cursor.col + steps;
+  const next = Math.max(0, Math.min(rows * cols - 1, position));
+  state.cursor = { row: Math.floor(next / cols), col: next % cols };
+  drawCursor();
+}
+
+function type(text) {
+  const codes = VB.encodeText(text, { heart: canvas.board.heart });
+  if (codes.length === 0) return;
+  remember();
+  codes.forEach((code) => {
+    if (code === VB.NEWLINE) {
+      state.cursor.col = 0;
+      if (state.cursor.row < canvas.board.rows - 1) state.cursor.row += 1;
+      drawCursor();
+    } else if (code !== VB.SPRING) {
+      canvas.setCode(state.cursor.row, state.cursor.col, code);
+      moveCursor(1);
+    }
+  });
+}
+
+function onKey(event) {
+  if (state.tool !== 'text') return;
+  const { cols } = canvas.board;
+  const moves = {
+    ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols,
+  };
+  if (moves[event.key]) moveCursor(moves[event.key]);
+  else if (event.key === 'Enter') type('\n');
+  else if (event.key === 'Backspace') {
+    remember();
+    moveCursor(-1);
+    canvas.setCode(state.cursor.row, state.cursor.col, VB.BLANK);
+  } else if (event.key === 'Delete') {
+    remember();
+    canvas.setCode(state.cursor.row, state.cursor.col, VB.BLANK);
+  } else return;
+  event.preventDefault();
+}
+
+function setUpDrawing() {
+  const element = find('canvas');
+  let last = null;
+  const paint = ({ row, col }) => {
+    // Fast movements skip flaps, so fill in the ones in between
+    const from = last ?? { row, col };
+    const steps = Math.max(Math.abs(row - from.row), Math.abs(col - from.col), 1);
+    for (let step = 0; step <= steps; step++) {
+      canvas.setCode(
+        Math.round(from.row + ((row - from.row) * step) / steps),
+        Math.round(from.col + ((col - from.col) * step) / steps),
+        getPaint(),
+      );
+    }
+    last = { row, col };
+  };
+  element.addEventListener('pointerdown', (event) => {
+    const position = canvas.locate(event.clientX, event.clientY);
+    event.preventDefault();
+    if (state.tool === 'text') {
+      state.cursor = position;
+      drawCursor();
+      find('typing').focus({ preventScroll: true });
+      return;
+    }
+    remember();
+    last = null;
+    paint(position);
+    element.setPointerCapture(event.pointerId);
+  });
+  element.addEventListener('pointermove', (event) => {
+    if (last) paint(canvas.locate(event.clientX, event.clientY));
+  });
+  ['pointerup', 'pointercancel'].forEach((name) => element.addEventListener(name, () => {
+    last = null;
+  }));
+  element.addEventListener('focus', () => {
+    if (state.tool === 'text') find('typing').focus({ preventScroll: true });
+  });
+
+  const typing = find('typing');
+  typing.addEventListener('keydown', onKey);
+  typing.addEventListener('input', (event) => {
+    // Phones report what was typed here, and not as keys
+    if (event.isComposing) return;
+    type(typing.value);
+    typing.value = '';
+  });
+  typing.addEventListener('compositionend', () => {
+    type(typing.value);
+    typing.value = '';
+  });
+}
+
+async function save() {
+  const error = find('editor-error');
+  error.hidden = true;
+  find('save').disabled = true;
+  try {
+    await api('POST', '/designs', { id: state.design.id, name: find('name').value, grid: canvas.shown });
+    await load();
+    closeEditor();
+  } catch (failure) {
+    error.textContent = failure.message;
+    error.hidden = false;
+  } finally {
+    find('save').disabled = false;
+  }
+}
+
+function setUpEditor() {
+  find('palette').append(...COLORS.map((color) => {
+    const code = VB.CHIP[color];
+    return h('button', {
+      type: 'button',
+      'data-code': code,
+      'aria-label': t(`colors.${color}`),
+      style: `background:${VB.CHIP_COLORS[code]}`,
+      onclick: () => selectTool(code),
+    });
+  }));
+  find('tool-text').addEventListener('click', () => selectTool('text'));
+  find('tool-erase').addEventListener('click', () => selectTool('erase'));
+  find('undo').addEventListener('click', () => {
+    const grid = state.undo.pop();
+    if (!grid) return;
+    const { rows, cols } = sizeOf(grid);
+    find('size').value = `${cols}x${rows}`;
+    setCanvas(grid);
+  });
+  const fill = (code) => {
+    remember();
+    const { rows, cols } = canvas.board;
+    canvas.setGrid(VB.createGrid(rows, cols, code), { animate: false });
+    drawCursor();
+  };
+  find('fill').addEventListener('click', () => fill(getPaint()));
+  find('wipe').addEventListener('click', () => fill(VB.BLANK));
+  find('size').addEventListener('change', () => {
+    const [cols, rows] = find('size').value.split('x').map(Number);
+    remember();
+    setCanvas(centerOn(canvas.shown, { rows, cols }));
+  });
+  find('place').addEventListener('click', () => {
+    remember();
+    const text = find('placed').value;
+    const { grid } = VB.layoutText(text, { ...canvas.board, justify: 'center', align: 'center' });
+    // Only the text itself, so the drawing around it stays
+    grid.forEach((line, row) => line.forEach((code, col) => {
+      if (code !== VB.BLANK) canvas.setCode(row, col, code);
+    }));
+  });
+  find('new').addEventListener('click', () => {
+    const { rows, cols } = state.boards[0] ?? VB.MODELS.flagship;
+    openEditor({ name: '', grid: VB.createGrid(rows, cols) });
+  });
+  find('save').addEventListener('click', save);
+  find('close').addEventListener('click', async () => {
+    if (!state.isDirty || await confirmAction(t('settings.close_question'))) closeEditor();
+  });
+  setUpDrawing();
+}
+
+window.onHomeyReady = async (homey) => {
+  Homey = homey;
+  translatePage();
+  setUpEditor();
+  try {
+    await load();
+  } catch (error) {
+    alertError(error);
+  }
+  Homey.on('board', (board) => {
+    const index = state.boards.findIndex(({ id }) => id === board.id);
+    if (index < 0) return;
+    state.boards[index] = board;
+    if (!state.design) renderBoards();
+  });
+  Homey.ready();
+};
+})();
+</script>
+</body>
+</html>

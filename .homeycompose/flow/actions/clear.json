@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "Clear the board",
+    "nl": "Maak het bord leeg"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ]
+}

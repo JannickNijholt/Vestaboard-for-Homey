@@ -1,0 +1,71 @@
+.vb-board {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--vb-frame);
+  user-select: none;
+  -webkit-user-select: none;
+  /* A board reads from left to right in every language */
+  direction: ltr;
+}
+
+.vb-flap {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--vb-flap);
+  color: var(--vb-ink);
+  font-family: Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  white-space: pre;
+}
+
+/* The line between both halves of a flap */
+.vb-flap::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: var(--vb-line-width);
+  background: var(--vb-line);
+}
+
+.vb-flap.is-chip::after {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.vb-flap.is-heart {
+  color: var(--vb-heart);
+}
+
+.vb-flap.is-turning {
+  animation: vb-turn 70ms linear;
+}
+
+@keyframes vb-turn {
+  from { transform: scaleY(0.55); }
+  to { transform: scaleY(1); }
+}
+
+.vb-board.is-unknown .vb-flap {
+  opacity: 0.45;
+}
+
+.vb-board.is-editable {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vb-flap.is-cursor {
+  outline: 2px solid #2083d5;
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-flap.is-turning { animation: none; }
+}

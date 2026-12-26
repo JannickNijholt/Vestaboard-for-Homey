@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "Resume messages in the Vestaboard cloud",
+    "nl": "Hervat berichten in de Vestaboard-cloud"
+  },
+  "hint": {
+    "en": "Needs a connection to the cloud.",
+    "nl": "Vereist een verbinding met de cloud."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ]
+}

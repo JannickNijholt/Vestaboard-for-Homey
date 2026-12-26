@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "Show a message",
+    "nl": "Toon een bericht"
+  },
+  "titleFormatted": {
+    "en": "Show [[text]]",
+    "nl": "Toon [[text]]"
+  },
+  "hint": {
+    "en": "Use | to start a new line, and codes such as {red} or {green} for colors. {fill} spreads the text over the line. Long texts wrap by themselves.",
+    "nl": "Gebruik | voor een nieuwe regel, en codes als {rood} of {groen} voor kleuren. {fill} verdeelt de tekst over de regel. Lange teksten lopen vanzelf door."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "text",
+      "name": "text",
+      "title": {
+        "en": "Message",
+        "nl": "Bericht"
+      },
+      "placeholder": {
+        "en": "Dinner is ready",
+        "nl": "Het eten is klaar"
+      }
+    }
+  ]
+}

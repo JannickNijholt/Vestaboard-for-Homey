@@ -30,12 +30,33 @@ module.exports = [
     },
   },
   {
+    // Joined into one script per view by scripts/build-views.js
     files: ['src/**/*.js'],
     languageOptions: {
       sourceType: 'script',
-      globals: { ...globals.browser, Homey: 'readonly', VB: 'writable' },
+      globals: { ...globals.browser, VB: 'readonly' },
     },
-    rules: { strict: 'off' },
+    rules: {
+      'no-redeclare': ['error', { builtinGlobals: false }],
+      strict: 'off',
+    },
+  },
+  {
+    files: ['src/shared/*.js'],
+    languageOptions: { globals: { Homey: 'readonly' } },
+    rules: { 'no-unused-vars': 'off' },
+  },
+  {
+    files: ['src/{pair,widget,settings}/*.js'],
+    languageOptions: {
+      globals: {
+        h: 'readonly', t: 'readonly', translatePage: 'readonly', BoardView: 'readonly',
+      },
+    },
+  },
+  {
+    files: ['src/pair/*.js'],
+    languageOptions: { globals: { Homey: 'readonly' } },
   },
   {
     files: ['test/ui/**/*.js', 'scripts/**/*.js'],

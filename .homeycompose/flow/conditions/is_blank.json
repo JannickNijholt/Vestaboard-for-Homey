@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "The board !{{is|isn't}} blank",
+    "nl": "Het bord is !{{|niet}} leeg"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ]
+}

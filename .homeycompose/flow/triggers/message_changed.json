@@ -1,0 +1,60 @@
+{
+  "title": {
+    "en": "The message changed",
+    "nl": "Het bericht is veranderd"
+  },
+  "hint": {
+    "en": "Also when it was sent from elsewhere, such as the Vestaboard app.",
+    "nl": "Ook als het van elders komt, zoals uit de Vestaboard-app."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ],
+  "tokens": [
+    {
+      "type": "string",
+      "name": "text",
+      "title": {
+        "en": "Message",
+        "nl": "Bericht"
+      },
+      "example": {
+        "en": "DINNER IS READY",
+        "nl": "HET ETEN IS KLAAR"
+      }
+    },
+    {
+      "type": "string",
+      "name": "lines",
+      "title": {
+        "en": "Message with lines",
+        "nl": "Bericht met regels"
+      },
+      "example": {
+        "en": "DINNER\nIS READY",
+        "nl": "HET ETEN\nIS KLAAR"
+      }
+    },
+    {
+      "type": "boolean",
+      "name": "external",
+      "title": {
+        "en": "Sent from elsewhere",
+        "nl": "Van elders verstuurd"
+      },
+      "example": true
+    },
+    {
+      "type": "image",
+      "name": "image",
+      "title": {
+        "en": "Picture of the board",
+        "nl": "Afbeelding van het bord"
+      }
+    }
+  ]
+}

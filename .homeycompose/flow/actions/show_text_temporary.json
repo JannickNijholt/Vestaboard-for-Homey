@@ -1,0 +1,77 @@
+{
+  "title": {
+    "en": "Show a temporary message",
+    "nl": "Toon een tijdelijk bericht"
+  },
+  "titleFormatted": {
+    "en": "Show [[text]] for [[amount]] [[unit]]",
+    "nl": "Toon [[text]] gedurende [[amount]] [[unit]]"
+  },
+  "hint": {
+    "en": "Afterwards the board returns to what it showed before. Other messages wait until then.",
+    "nl": "Daarna toont het bord weer wat er eerst stond. Andere berichten wachten tot dat moment."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "text",
+      "name": "text",
+      "title": {
+        "en": "Message",
+        "nl": "Bericht"
+      },
+      "placeholder": {
+        "en": "Dinner is ready",
+        "nl": "Het eten is klaar"
+      }
+    },
+    {
+      "type": "number",
+      "name": "amount",
+      "title": {
+        "en": "Duration",
+        "nl": "Duur"
+      },
+      "min": 1,
+      "max": 100000,
+      "step": 1,
+      "value": 5
+    },
+    {
+      "type": "dropdown",
+      "name": "unit",
+      "title": {
+        "en": "Unit",
+        "nl": "Eenheid"
+      },
+      "values": [
+        {
+          "id": "seconds",
+          "title": {
+            "en": "seconds",
+            "nl": "seconden"
+          }
+        },
+        {
+          "id": "minutes",
+          "title": {
+            "en": "minutes",
+            "nl": "minuten"
+          }
+        },
+        {
+          "id": "hours",
+          "title": {
+            "en": "hours",
+            "nl": "uren"
+          }
+        }
+      ],
+      "value": "minutes"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "Save the board as a design",
+    "nl": "Bewaar het bord als ontwerp"
+  },
+  "titleFormatted": {
+    "en": "Save the board as design [[name]]",
+    "nl": "Bewaar het bord als ontwerp [[name]]"
+  },
+  "hint": {
+    "en": "Replaces a design with the same name.",
+    "nl": "Vervangt een ontwerp met dezelfde naam."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "text",
+      "name": "name",
+      "title": {
+        "en": "Name",
+        "nl": "Naam"
+      },
+      "placeholder": {
+        "en": "Name",
+        "nl": "Naam"
+      }
+    }
+  ]
+}

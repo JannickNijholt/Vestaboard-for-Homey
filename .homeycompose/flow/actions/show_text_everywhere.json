@@ -1,0 +1,24 @@
+{
+  "title": {
+    "en": "Show a message on all boards",
+    "nl": "Toon een bericht op alle borden"
+  },
+  "titleFormatted": {
+    "en": "Show [[text]] on all boards",
+    "nl": "Toon [[text]] op alle borden"
+  },
+  "args": [
+    {
+      "type": "text",
+      "name": "text",
+      "title": {
+        "en": "Message",
+        "nl": "Bericht"
+      },
+      "placeholder": {
+        "en": "Dinner is ready",
+        "nl": "Het eten is klaar"
+      }
+    }
+  ]
+}

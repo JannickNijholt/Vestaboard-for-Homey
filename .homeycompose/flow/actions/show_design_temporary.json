@@ -1,0 +1,77 @@
+{
+  "title": {
+    "en": "Show a design temporarily",
+    "nl": "Toon tijdelijk een ontwerp"
+  },
+  "titleFormatted": {
+    "en": "Show design [[design]] for [[amount]] [[unit]]",
+    "nl": "Toon ontwerp [[design]] gedurende [[amount]] [[unit]]"
+  },
+  "hint": {
+    "en": "Afterwards the board returns to what it showed before.",
+    "nl": "Daarna toont het bord weer wat er eerst stond."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "autocomplete",
+      "name": "design",
+      "title": {
+        "en": "Design",
+        "nl": "Ontwerp"
+      },
+      "placeholder": {
+        "en": "Choose a design",
+        "nl": "Kies een ontwerp"
+      }
+    },
+    {
+      "type": "number",
+      "name": "amount",
+      "title": {
+        "en": "Duration",
+        "nl": "Duur"
+      },
+      "min": 1,
+      "max": 100000,
+      "step": 1,
+      "value": 5
+    },
+    {
+      "type": "dropdown",
+      "name": "unit",
+      "title": {
+        "en": "Unit",
+        "nl": "Eenheid"
+      },
+      "values": [
+        {
+          "id": "seconds",
+          "title": {
+            "en": "seconds",
+            "nl": "seconden"
+          }
+        },
+        {
+          "id": "minutes",
+          "title": {
+            "en": "minutes",
+            "nl": "minuten"
+          }
+        },
+        {
+          "id": "hours",
+          "title": {
+            "en": "hours",
+            "nl": "uren"
+          }
+        }
+      ],
+      "value": "minutes"
+    }
+  ]
+}

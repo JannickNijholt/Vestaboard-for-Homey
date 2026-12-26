@@ -1,0 +1,109 @@
+{
+  "type": "group",
+  "label": {
+    "en": "Connection",
+    "nl": "Verbinding"
+  },
+  "children": [
+    {
+      "id": "connection",
+      "type": "dropdown",
+      "label": {
+        "en": "Preferred connection",
+        "nl": "Voorkeursverbinding"
+      },
+      "value": "local",
+      "values": [
+        {
+          "id": "local",
+          "label": {
+            "en": "Local network",
+            "nl": "Lokaal netwerk"
+          }
+        },
+        {
+          "id": "cloud",
+          "label": {
+            "en": "Vestaboard cloud",
+            "nl": "Vestaboard-cloud"
+          }
+        }
+      ],
+      "hint": {
+        "en": "Choose Repair in the menu of this device to add a connection or to change a key.",
+        "nl": "Kies Repareren in het menu van dit apparaat om een verbinding toe te voegen of een sleutel te wijzigen."
+      }
+    },
+    {
+      "id": "fallback",
+      "type": "checkbox",
+      "label": {
+        "en": "Use the other connection as backup",
+        "nl": "Andere verbinding als reserve gebruiken"
+      },
+      "value": true,
+      "hint": {
+        "en": "Only when both connections have been set up.",
+        "nl": "Alleen als beide verbindingen zijn ingesteld."
+      }
+    },
+    {
+      "id": "address",
+      "type": "text",
+      "label": {
+        "en": "IP address",
+        "nl": "IP-adres"
+      },
+      "value": "",
+      "hint": {
+        "en": "Updates itself when the board gets another address. Empty without a local connection.",
+        "nl": "Past zich aan als het bord een ander adres krijgt. Leeg zonder lokale verbinding."
+      }
+    },
+    {
+      "id": "cloud_status",
+      "type": "label",
+      "label": {
+        "en": "Vestaboard cloud",
+        "nl": "Vestaboard-cloud"
+      },
+      "value": "-"
+    },
+    {
+      "id": "poll_interval_local",
+      "type": "number",
+      "label": {
+        "en": "Check the board every, local",
+        "nl": "Bord controleren, lokaal"
+      },
+      "value": 15,
+      "min": 5,
+      "max": 3600,
+      "step": 1,
+      "units": {
+        "en": "seconds",
+        "nl": "seconden"
+      }
+    },
+    {
+      "id": "poll_interval_cloud",
+      "type": "number",
+      "label": {
+        "en": "Check the board every, cloud",
+        "nl": "Bord controleren, cloud"
+      },
+      "value": 60,
+      "min": 15,
+      "max": 3600,
+      "step": 1,
+      "units": {
+        "en": "seconds",
+        "nl": "seconden"
+      },
+      "hint": {
+        "en": "Notices messages sent from elsewhere, such as the Vestaboard app.",
+        "nl": "Merkt berichten op die van elders komen, zoals uit de Vestaboard-app."
+      }
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "title": {
+    "en": "Show a message with a layout",
+    "nl": "Toon een bericht met opmaak"
+  },
+  "titleFormatted": {
+    "en": "Show [[text]], placed [[justify]] and [[align]], with animation [[transition]] and speed [[speed]]",
+    "nl": "Toon [[text]], geplaatst [[justify]] en [[align]], met animatie [[transition]] en snelheid [[speed]]"
+  },
+  "hint": {
+    "en": "Use | to start a new line, and codes such as {red} or {green} for colors. {fill} spreads the text over the line. Long texts wrap by themselves.",
+    "nl": "Gebruik | voor een nieuwe regel, en codes als {rood} of {groen} voor kleuren. {fill} verdeelt de tekst over de regel. Lange teksten lopen vanzelf door."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "text",
+      "name": "text",
+      "title": {
+        "en": "Message",
+        "nl": "Bericht"
+      },
+      "placeholder": {
+        "en": "Dinner is ready",
+        "nl": "Het eten is klaar"
+      }
+    },
+    {
+      "type": "dropdown",
+      "name": "justify",
+      "title": {
+        "en": "Horizontal position",
+        "nl": "Horizontale positie"
+      },
+      "values": [
+        {
+          "id": "default",
+          "title": {
+            "en": "As in settings",
+            "nl": "Zoals ingesteld"
+          }
+        },
+        {
+          "id": "center",
+          "title": {
+            "en": "Center",
+            "nl": "Midden"
+          }
+        },
+        {
+          "id": "left",
+          "title": {
+            "en": "Left",
+            "nl": "Links"
+          }
+        },
+        {
+          "id": "right",
+          "title": {
+            "en": "Right",
+            "nl": "Rechts"
+          }
+        },
+        {
+          "id": "justified",
+          "title": {
+            "en": "Centered block",
+            "nl": "Gecentreerd blok"
+          }
+        }
+      ],
+      "value": "default"
+    },
+    {
+      "type": "dropdown",
+      "name": "align",
+      "title": {
+        "en": "Vertical position",
+        "nl": "Verticale positie"
+      },
+      "values": [
+        {
+          "id": "default",
+          "title": {
+            "en": "As in settings",
+            "nl": "Zoals ingesteld"
+          }
+        },
+        {
+          "id": "center",
+          "title": {
+            "en": "Center",
+            "nl": "Midden"
+          }
+        },
+        {
+          "id": "top",
+          "title": {
+            "en": "Top",
+            "nl": "Boven"
+          }
+        },
+        {
+          "id": "bottom",
+          "title": {
+            "en": "Bottom",
+            "nl": "Onder"
+          }
+        }
+      ],
+      "value": "default"
+    },
+    {
+      "type": "dropdown",
+      "name": "transition",
+      "title": {
+        "en": "Animation",
+        "nl": "Animatie"
+      },
+      "values": [
+        {
+          "id": "default",
+          "title": {
+            "en": "As in settings",
+            "nl": "Zoals ingesteld"
+          }
+        },
+        {
+          "id": "classic",
+          "title": {
+            "en": "Classic",
+            "nl": "Klassiek"
+          }
+        },
+        {
+          "id": "wave",
+          "title": {
+            "en": "Wave, left to right",
+            "nl": "Golf, links naar rechts"
+          }
+        },
+        {
+          "id": "drift",
+          "title": {
+            "en": "Drift, right to left",
+            "nl": "Drift, rechts naar links"
+          }
+        },
+        {
+          "id": "curtain",
+          "title": {
+            "en": "Curtain, edges to center",
+            "nl": "Gordijn, randen naar midden"
+          }
+        },
+        {
+          "id": "row",
+          "title": {
+            "en": "Row by row, only local",
+            "nl": "Rij voor rij, alleen lokaal"
+          }
+        },
+        {
+          "id": "diagonal",
+          "title": {
+            "en": "Diagonal, only local",
+            "nl": "Diagonaal, alleen lokaal"
+          }
+        },
+        {
+          "id": "random",
+          "title": {
+            "en": "Random, only local",
+            "nl": "Willekeurig, alleen lokaal"
+          }
+        }
+      ],
+      "value": "default"
+    },
+    {
+      "type": "dropdown",
+      "name": "speed",
+      "title": {
+        "en": "Speed",
+        "nl": "Snelheid"
+      },
+      "values": [
+        {
+          "id": "default",
+          "title": {
+            "en": "As in settings",
+            "nl": "Zoals ingesteld"
+          }
+        },
+        {
+          "id": "gentle",
+          "title": {
+            "en": "Gentle",
+            "nl": "Rustig"
+          }
+        },
+        {
+          "id": "fast",
+          "title": {
+            "en": "Fast",
+            "nl": "Snel"
+          }
+        }
+      ],
+      "value": "default"
+    }
+  ]
+}

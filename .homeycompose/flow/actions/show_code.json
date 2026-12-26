@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "Show VBML or character codes",
+    "nl": "Toon VBML of tekencodes"
+  },
+  "titleFormatted": {
+    "en": "Show code [[code]]",
+    "nl": "Toon code [[code]]"
+  },
+  "hint": {
+    "en": "For advanced users: VBML as JSON, or rows of character codes that cover the whole board.",
+    "nl": "Voor gevorderden: VBML als JSON, of rijen met tekencodes voor het hele bord."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "text",
+      "name": "code",
+      "title": {
+        "en": "Code",
+        "nl": "Code"
+      },
+      "placeholder": {
+        "en": "{\"components\": [{\"template\": \"Hello\"}]}",
+        "nl": "{\"components\": [{\"template\": \"Hallo\"}]}"
+      }
+    }
+  ]
+}

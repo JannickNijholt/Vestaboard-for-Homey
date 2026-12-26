@@ -11,7 +11,7 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
-    "types": ["node", "homey-apps-sdk-v3-types"]
+    "types": ["node", "homey"]
   },
   "include": ["app.js", "api.js", "lib/**/*.js", "drivers/**/*.js", "widgets/**/api.js"]
 }

@@ -1,0 +1,55 @@
+{
+  "name": {
+    "en": "Note",
+    "nl": "Note"
+  },
+  "class": "other",
+  "platforms": [
+    "local"
+  ],
+  "connectivity": [
+    "lan",
+    "cloud"
+  ],
+  "capabilities": [
+    "vestaboard_message",
+    "button.clear",
+    "button.refresh"
+  ],
+  "capabilitiesOptions": {
+    "button.clear": {
+      "title": {
+        "en": "Clear the board",
+        "nl": "Bord leegmaken"
+      }
+    },
+    "button.refresh": {
+      "maintenanceAction": true,
+      "title": {
+        "en": "Check the board",
+        "nl": "Bord controleren"
+      },
+      "desc": {
+        "en": "Read what the board shows right now.",
+        "nl": "Lees wat er nu op het bord staat."
+      }
+    }
+  },
+  "images": {
+    "small": "{{driverAssetsPath}}/images/small.png",
+    "large": "{{driverAssetsPath}}/images/large.png",
+    "xlarge": "{{driverAssetsPath}}/images/xlarge.png"
+  },
+  "pair": [
+    {
+      "id": "connect",
+      "$template": "connect"
+    }
+  ],
+  "repair": [
+    {
+      "id": "connect",
+      "$template": "connect"
+    }
+  ]
+}

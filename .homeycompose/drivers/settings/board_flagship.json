@@ -1,0 +1,67 @@
+{
+  "type": "group",
+  "label": {
+    "en": "Board",
+    "nl": "Bord"
+  },
+  "children": [
+    {
+      "id": "board_color",
+      "type": "dropdown",
+      "label": {
+        "en": "Color of the board",
+        "nl": "Kleur van het bord"
+      },
+      "value": "black",
+      "values": [
+        {
+          "id": "black",
+          "label": {
+            "en": "Black",
+            "nl": "Zwart"
+          }
+        },
+        {
+          "id": "white",
+          "label": {
+            "en": "White",
+            "nl": "Wit"
+          }
+        }
+      ],
+      "hint": {
+        "en": "Needed to show black and white as intended.",
+        "nl": "Nodig om zwart en wit goed weer te geven."
+      }
+    },
+    {
+      "id": "special_flap",
+      "type": "dropdown",
+      "label": {
+        "en": "Special character",
+        "nl": "Speciaal teken"
+      },
+      "value": "degree",
+      "values": [
+        {
+          "id": "degree",
+          "label": {
+            "en": "Degree sign",
+            "nl": "Gradenteken"
+          }
+        },
+        {
+          "id": "heart",
+          "label": {
+            "en": "Heart",
+            "nl": "Hart"
+          }
+        }
+      ],
+      "hint": {
+        "en": "Newer Flagships have a heart instead of a degree sign.",
+        "nl": "Nieuwere Flagships hebben een hart in plaats van een gradenteken."
+      }
+    }
+  ]
+}

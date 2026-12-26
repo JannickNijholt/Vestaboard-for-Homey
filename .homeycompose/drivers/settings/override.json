@@ -1,0 +1,22 @@
+{
+  "type": "group",
+  "label": {
+    "en": "Settings in the Vestaboard app",
+    "nl": "Instellingen in de Vestaboard-app"
+  },
+  "children": [
+    {
+      "id": "override_vestaboard",
+      "type": "checkbox",
+      "label": {
+        "en": "Ignore quiet hours and pauses",
+        "nl": "Stille uren en pauzes negeren"
+      },
+      "value": false,
+      "hint": {
+        "en": "Concerns messages through the cloud. Local messages always ignore them, and so do urgent ones.",
+        "nl": "Geldt voor berichten via de cloud. Lokale en dringende berichten negeren ze altijd."
+      }
+    }
+  ]
+}

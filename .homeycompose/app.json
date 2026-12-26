@@ -1,0 +1,82 @@
+{
+  "id": "com.jannicknijholt.vestaboard",
+  "version": "1.0.0",
+  "compatibility": ">=12.3.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "runtime": "nodejs",
+  "name": {
+    "en": "Vestaboard",
+    "nl": "Vestaboard"
+  },
+  "description": {
+    "en": "Bring your home into words",
+    "nl": "Laat je huis van zich spreken"
+  },
+  "category": [
+    "tools"
+  ],
+  "tags": {
+    "en": [
+      "vestaboard",
+      "flagship",
+      "note",
+      "split flap",
+      "message board",
+      "display",
+      "sign"
+    ],
+    "nl": [
+      "vestaboard",
+      "flagship",
+      "note",
+      "klapbord",
+      "berichtenbord",
+      "display",
+      "bord"
+    ]
+  },
+  "brandColor": "#1B1C1E",
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Jannick Nijholt"
+  },
+  "bugs": {
+    "url": "https://github.com/JannickNijholt/Vestabord-for-Homey/issues"
+  },
+  "source": "https://github.com/JannickNijholt/Vestabord-for-Homey",
+  "support": "https://github.com/JannickNijholt/Vestabord-for-Homey/issues",
+  "api": {
+    "getBoards": {
+      "method": "GET",
+      "path": "/boards"
+    },
+    "getBoard": {
+      "method": "GET",
+      "path": "/boards/:id"
+    },
+    "showGrid": {
+      "method": "POST",
+      "path": "/boards/:id/grid"
+    },
+    "getDesigns": {
+      "method": "GET",
+      "path": "/designs"
+    },
+    "saveDesign": {
+      "method": "POST",
+      "path": "/designs"
+    },
+    "deleteDesign": {
+      "method": "DELETE",
+      "path": "/designs/:id"
+    }
+  }
+}

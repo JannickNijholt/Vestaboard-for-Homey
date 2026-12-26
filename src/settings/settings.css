@@ -1,0 +1,29 @@
+[hidden] { display: none !important; }
+main { max-width: 720px; padding-bottom: 32px; }
+h2 { margin: 24px 0 12px; font-size: 18px; font-weight: 600; }
+.quiet { margin: 8px 0 14px; opacity: 0.7; font-size: 14px; line-height: 1.45; }
+.error { color: #c22418; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-bottom: 18px; }
+.item { min-width: 0; margin-bottom: 18px; }
+.grid .item { margin-bottom: 0; }
+.item h3 { overflow: hidden; margin: 8px 0 4px; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.item h3 small { opacity: 0.6; font-weight: 400; }
+.item .links { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.item .links button { padding: 6px 0; border: 0; background: none; color: #0082fa; font: inherit; font-size: 14px; cursor: pointer; }
+.item .links button.is-danger { color: #c22418; }
+.item .links select { max-width: 180px; padding: 4px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 14px; }
+
+#canvas { outline: none; }
+#canvas:focus-visible { box-shadow: 0 0 0 3px rgba(32, 131, 213, 0.5); }
+
+/* Brings up the keyboard on phones, without being seen */
+#typing { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
+
+.tools { display: flex; align-items: stretch; gap: 8px; margin: 14px 0 0; }
+.tool { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 40px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 8px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.palette { display: flex; flex: 1; gap: 6px; min-width: 0; }
+.palette button { flex: 1; min-width: 0; height: 40px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 6px; cursor: pointer; }
+.tools .is-selected { outline: 3px solid #2083d5; outline-offset: 1px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+#place { margin-top: 8px; }

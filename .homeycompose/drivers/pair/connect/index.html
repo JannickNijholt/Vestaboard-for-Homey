@@ -1,0 +1,1857 @@
+<!-- Built from src/pair by "npm run build". Don't edit. -->
+<style>
+.vb-board {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--vb-frame);
+  user-select: none;
+  -webkit-user-select: none;
+  /* A board reads from left to right in every language */
+  direction: ltr;
+}
+
+.vb-flap {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--vb-flap);
+  color: var(--vb-ink);
+  font-family: Inter, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+  white-space: pre;
+}
+
+/* The line between both halves of a flap */
+.vb-flap::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: var(--vb-line-width);
+  background: var(--vb-line);
+}
+
+.vb-flap.is-chip::after {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.vb-flap.is-heart {
+  color: var(--vb-heart);
+}
+
+.vb-flap.is-turning {
+  animation: vb-turn 70ms linear;
+}
+
+@keyframes vb-turn {
+  from { transform: scaleY(0.55); }
+  to { transform: scaleY(1); }
+}
+
+.vb-board.is-unknown .vb-flap {
+  opacity: 0.45;
+}
+
+.vb-board.is-editable {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.vb-flap.is-cursor {
+  outline: 2px solid #2083d5;
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-flap.is-turning { animation: none; }
+}
+</style>
+<style>
+#vb-pair {
+  max-width: 480px;
+  margin: 0 auto;
+  padding-bottom: 24px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+#vb-pair * { box-sizing: border-box; }
+#vb-pair p { margin: 0 0 12px; }
+#vb-pair a { color: #1a7ad1; }
+
+.vb-heading { margin: 0 0 6px; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.vb-intro { opacity: 0.75; }
+.vb-section { margin-top: 22px; }
+
+.vb-card {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 14px 16px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+button.vb-card { cursor: pointer; }
+button.vb-card:disabled { opacity: 0.5; cursor: default; }
+.vb-card.is-selected { border-color: #2083d5; box-shadow: inset 0 0 0 1px #2083d5; }
+.vb-card strong { display: block; font-weight: 600; }
+.vb-card small { display: block; opacity: 0.7; font-size: 13px; }
+.vb-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vb-row > div { min-width: 0; }
+
+.vb-field { margin: 0 0 14px; }
+.vb-field > label { display: block; margin-bottom: 5px; font-weight: 500; }
+.vb-field small { display: block; margin-top: 5px; opacity: 0.7; font-size: 13px; }
+
+.vb-field input[type="text"],
+.vb-field input[type="password"],
+.vb-field input[type="number"],
+.vb-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* Smaller text makes iOS zoom in */
+}
+
+.vb-button {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 23px;
+  background: rgba(128, 128, 128, 0.16);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.vb-button.is-primary { background: #0082fa; color: #fff; }
+.vb-button.is-small { display: inline-block; width: auto; min-height: 36px; margin: 0; padding: 6px 14px; white-space: nowrap; }
+.vb-button:disabled { opacity: 0.45; cursor: default; }
+
+.vb-error {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(218, 41, 28, 0.12);
+  color: #c22418;
+}
+
+.vb-note { margin: 12px 0; padding: 12px 14px; border-radius: 8px; background: rgba(32, 131, 213, 0.12); }
+.vb-key { display: block; margin: 8px 0; font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; user-select: all; -webkit-user-select: all; }
+
+.vb-steps { margin: 0; padding-inline-start: 20px; }
+.vb-steps li { margin-bottom: 6px; }
+details.vb-help { margin: 0 0 16px; }
+details.vb-help summary { color: #1a7ad1; cursor: pointer; }
+details.vb-help[open] summary { margin-bottom: 8px; }
+
+.vb-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.vb-options .vb-card { margin: 0; padding: 12px 8px; text-align: center; }
+.vb-map { display: grid; gap: 4px; margin: 0 auto 6px; }
+.vb-map span { border-radius: 2px; background: currentColor; opacity: 0.65; }
+
+.vb-tiles { display: grid; gap: 6px; margin-bottom: 16px; direction: ltr; }
+
+.vb-tile {
+  aspect-ratio: 2.4;
+  min-height: 30px;
+  padding: 2px;
+  border: 1px dashed rgba(128, 128, 128, 0.6);
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vb-tile.is-done { border-style: solid; background: rgba(31, 154, 68, 0.18); }
+.vb-tile.is-selected { border: 2px solid #2083d5; }
+
+.vb-swatches { display: flex; gap: 10px; }
+.vb-swatches label { display: flex; flex: 1; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 8px; cursor: pointer; }
+.vb-swatches i { width: 20px; height: 20px; border: 1px solid rgba(128, 128, 128, 0.6); border-radius: 4px; }
+.vb-preview { margin-bottom: 18px; }
+.vb-busy { padding: 10px 0; opacity: 0.7; }
+</style>
+<div id="vb-pair" aria-live="polite"></div>
+<script>
+(() => {
+const VB = (() => {
+  'use strict';
+  const cache = {};
+  const load = (path) => {
+    const name = path.split('/').pop();
+    if (!cache[name]) {
+      const module = { exports: {} };
+      cache[name] = module;
+      modules[name](module, module.exports, load);
+    }
+    return cache[name].exports;
+  };
+  const modules = {
+  "errors": (module, exports, require) => {
+/**
+ * Error codes shared by the transports, the board engine and the user interface.
+ * Every code has a translation under `errors.<code>` in the locale files.
+ */
+const ErrorCode = Object.freeze({
+  UNREACHABLE: 'unreachable',
+  TIMEOUT: 'timeout',
+  HOST_NOT_FOUND: 'host_not_found',
+  INVALID_KEY: 'invalid_key',
+  INVALID_TOKEN: 'invalid_token',
+  NO_PAIRED_BOARD: 'no_paired_board',
+  NOT_A_VESTABOARD: 'not_a_vestaboard',
+  MUTED: 'muted',
+  RATE_LIMITED: 'rate_limited',
+  REJECTED: 'rejected',
+  SERVER_ERROR: 'server_error',
+  BAD_RESPONSE: 'bad_response',
+  WRONG_SIZE: 'wrong_size',
+  WRONG_MODEL: 'wrong_model',
+  INVALID_VBML: 'invalid_vbml',
+  CLOUD_REQUIRED: 'cloud_required',
+  LOCAL_REQUIRED: 'local_required',
+  NOT_CONFIGURED: 'not_configured',
+  ALREADY_PAIRED: 'already_paired',
+  DESIGN_NOT_FOUND: 'design_not_found',
+  DESIGN_WRONG_SIZE: 'design_wrong_size',
+  NAME_REQUIRED: 'name_required',
+  TOO_MANY_DESIGNS: 'too_many_designs',
+  INVALID_ADDRESS: 'invalid_address',
+  INVALID_TIME: 'invalid_time',
+  BOARD_NOT_FOUND: 'board_not_found',
+});
+
+/**
+ * Codes for which the other connection of a board is worth a try.
+ *
+ * @type {Set<string>}
+ */
+const CONNECTIVITY_CODES = new Set([
+  ErrorCode.UNREACHABLE,
+  ErrorCode.TIMEOUT,
+  ErrorCode.HOST_NOT_FOUND,
+  ErrorCode.NOT_A_VESTABOARD,
+  ErrorCode.SERVER_ERROR,
+  ErrorCode.BAD_RESPONSE,
+]);
+
+/**
+ * Codes that only the user can fix, by entering new credentials.
+ *
+ * @type {Set<string>}
+ */
+const CREDENTIAL_CODES = new Set([
+  ErrorCode.INVALID_KEY,
+  ErrorCode.INVALID_TOKEN,
+  ErrorCode.NO_PAIRED_BOARD,
+  ErrorCode.NOT_CONFIGURED,
+]);
+
+class VestaboardError extends Error {
+
+  /**
+   * @param {string} code One of {@link ErrorCode}.
+   * @param {string} [message] Technical description, for logs.
+   * @param {object} [details]
+   * @param {Record<string, string|number>} [details.tokens] For the translation.
+   * @param {number} [details.status] HTTP status.
+   * @param {unknown} [details.cause]
+   * @param {boolean} [details.sent] Whether the request may have reached the board.
+   * @param {number} [details.retryAfter] Milliseconds to wait before trying again.
+   */
+  constructor(code, message, details = {}) {
+    super(message || code);
+    this.name = 'VestaboardError';
+    this.code = code;
+    this.tokens = details.tokens || {};
+    this.status = details.status;
+    this.sent = details.sent ?? false;
+    this.retryAfter = details.retryAfter;
+    if (details.cause !== undefined) this.cause = details.cause;
+  }
+
+  get isConnectivity() {
+    return CONNECTIVITY_CODES.has(this.code);
+  }
+
+  get isCredentials() {
+    return CREDENTIAL_CODES.has(this.code);
+  }
+
+}
+
+/**
+ * Turn any error into a sentence for the user, in their language.
+ *
+ * @param {{ __: (key: string, tokens?: object) => string }} homey
+ * @param {any} error
+ * @returns {string}
+ */
+function translateError(homey, error) {
+  if (error instanceof VestaboardError || (error && error.name === 'VestaboardError')) {
+    const key = `errors.${error.code}`;
+    const text = homey.__(key, error.tokens);
+    if (text && text !== key) return text;
+  }
+  return (error && error.message) || String(error);
+}
+
+module.exports = { ErrorCode, VestaboardError, translateError };
+  },
+  "characters": (module, exports, require) => {
+/**
+ * Vestaboard character codes.
+ *
+ * The colour chips follow the meaning the Cloud API gives them, on every board:
+ * 69 looks white and 70 looks black. The Local API swaps the two on a white
+ * Vestaboard; the local transport takes care of that.
+ *
+ * @see https://docs.vestaboard.com/docs/characterCodes
+ */
+const BLANK = 0;
+const SPECIAL = 62; // Degree sign, or a heart on Notes and newer Flagships
+const FILLED = 71;
+
+const CHIP = Object.freeze({
+  red: 63,
+  orange: 64,
+  yellow: 65,
+  green: 66,
+  blue: 67,
+  violet: 68,
+  white: 69,
+  black: 70,
+  filled: FILLED,
+});
+
+/** Markers in an encoded text that aren't characters on the board. */
+const NEWLINE = -1;
+const SPRING = -2;
+
+/** @type {Record<string, number>} */
+const CODE_BY_CHAR = { ' ': BLANK };
+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((char, index) => {
+  CODE_BY_CHAR[char] = index + 1;
+});
+'1234567890'.split('').forEach((char, index) => {
+  CODE_BY_CHAR[char] = index + 27;
+});
+Object.assign(CODE_BY_CHAR, {
+  '!': 37,
+  '@': 38,
+  '#': 39,
+  $: 40,
+  '(': 41,
+  ')': 42,
+  '-': 44,
+  '+': 46,
+  '&': 47,
+  '=': 48,
+  ';': 49,
+  ':': 50,
+  '\'': 52,
+  '"': 53,
+  '%': 54,
+  ',': 55,
+  '.': 56,
+  '/': 59,
+  '?': 60,
+});
+
+/** @type {Record<number, string>} */
+const CHAR_BY_CODE = Object.fromEntries(
+  Object.entries(CODE_BY_CHAR).map(([char, code]) => [code, char]),
+);
+
+const VALID_CODES = new Set([
+  ...Object.values(CODE_BY_CHAR), SPECIAL, ...Object.values(CHIP),
+]);
+
+/** @type {Record<number, string>} */
+const EMOJI_BY_CHIP = {
+  63: '🟥', 64: '🟧', 65: '🟨', 66: '🟩', 67: '🟦', 68: '🟪', 69: '⬜', 70: '⬛', 71: '⬜',
+};
+
+/**
+ * Characters without a flap of their own, and what to show instead. Currencies
+ * are written out, as showing euros as "$" would be misleading.
+ *
+ * @type {Record<string, string>}
+ */
+const REPLACEMENTS = {
+  '\t': ' ',
+  '\u00a0': ' ',
+  '\u2009': ' ',
+  '\u202f': ' ',
+  '…': '...',
+  '‘': '\'',
+  '’': '\'',
+  '‚': ',',
+  '‛': '\'',
+  '`': '\'',
+  '´': '\'',
+  '′': '\'',
+  '“': '"',
+  '”': '"',
+  '„': '"',
+  '″': '"',
+  '«': '"',
+  '»': '"',
+  '‹': '\'',
+  '›': '\'',
+  '‐': '-',
+  '‑': '-',
+  '‒': '-',
+  '–': '-',
+  '—': '-',
+  '―': '-',
+  '−': '-',
+  '_': '-',
+  '~': '-',
+  '•': '-',
+  '·': '-',
+  '[': '(',
+  ']': ')',
+  '{': '(',
+  '}': ')',
+  '\\': '/',
+  '⁄': '/',
+  '÷': '/',
+  '×': 'X',
+  '±': '+/-',
+  '¿': '?',
+  '¡': '!',
+  '€': 'EUR',
+  '£': 'GBP',
+  '¥': 'YEN',
+  '¢': 'CT',
+  'ß': 'SS',
+  'ẞ': 'SS',
+  'Æ': 'AE',
+  'Œ': 'OE',
+  'Ø': 'O',
+  'Ł': 'L',
+  'Đ': 'D',
+  'Ð': 'D',
+  'Þ': 'TH',
+  'Ħ': 'H',
+  'Ŋ': 'NG',
+  'ı': 'I',
+  '⬆': '+',
+  '⬇': '-',
+};
+
+const DEGREES = new Set(['°', 'º', '˚']);
+
+const HEARTS = new Set(['❤', '♥', '♡', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💗', '💖', '💕', '🩷', '🩵', '🩶']);
+
+/** @type {Record<string, number>} */
+const CHIP_BY_EMOJI = {
+  '🟥': 63,
+  '🔴': 63,
+  '🟧': 64,
+  '🟠': 64,
+  '🟨': 65,
+  '🟡': 65,
+  '🟩': 66,
+  '🟢': 66,
+  '🟦': 67,
+  '🔵': 67,
+  '🟪': 68,
+  '🟣': 68,
+  '⬜': 69,
+  '⚪': 69,
+  '◻': 69,
+  '⬛': 70,
+  '⚫': 70,
+  '◼': 70,
+};
+
+/**
+ * Names that can be used between braces, such as `{red}` or `{rood}`.
+ *
+ * @type {Record<string, number>}
+ */
+const CODE_BY_NAME = {
+  red: 63,
+  orange: 64,
+  yellow: 65,
+  green: 66,
+  blue: 67,
+  violet: 68,
+  purple: 68,
+  white: 69,
+  black: 70,
+  filled: 71,
+  rood: 63,
+  oranje: 64,
+  geel: 65,
+  groen: 66,
+  blauw: 67,
+  paars: 68,
+  wit: 69,
+  zwart: 70,
+  blank: BLANK,
+  space: BLANK,
+  spatie: BLANK,
+  degree: SPECIAL,
+  heart: SPECIAL,
+  hart: SPECIAL,
+  fill: SPRING,
+};
+
+/** @param {any} code */
+function isValidCode(code) {
+  return VALID_CODES.has(code);
+}
+
+/**
+ * Codes for a single character, or an empty array when the board can't show it.
+ *
+ * @param {string} char
+ * @param {boolean} heart Whether flap 62 is a heart rather than a degree sign.
+ * @returns {number[]}
+ */
+function encodeChar(char, heart) {
+  if (char === '\n') return [NEWLINE];
+  if (CHIP_BY_EMOJI[char] !== undefined) return [CHIP_BY_EMOJI[char]];
+  // A board has a degree sign or a heart, never both. Without a degree sign
+  // "21°C" is best read as "21C"; without a heart a red chip comes closest.
+  if (DEGREES.has(char)) return heart ? [] : [SPECIAL];
+  if (HEARTS.has(char)) return heart ? [SPECIAL] : [CHIP.red];
+
+  const upper = char.toUpperCase();
+  if (CODE_BY_CHAR[upper] !== undefined) return [CODE_BY_CHAR[upper]];
+  const replacement = REPLACEMENTS[char] ?? REPLACEMENTS[upper];
+  if (replacement !== undefined) {
+    return Array.from(replacement, (part) => CODE_BY_CHAR[part]);
+  }
+
+  // Accented letters, superscripts, ligatures and the like
+  const parts = Array.from(char.normalize('NFKD')).filter((part) => !/\p{M}/u.test(part));
+  if (parts.length === 0 || (parts.length === 1 && parts[0] === char)) {
+    // Some letters only change through their upper case, such as "ŉ"
+    return upper !== char && upper.length > 1
+      ? Array.from(upper).flatMap((part) => encodeChar(part, heart))
+      : [];
+  }
+  return parts.flatMap((part) => encodeChar(part, heart));
+}
+
+/**
+ * Convert text into character codes, {@link NEWLINE} and {@link SPRING}.
+ *
+ * Besides plain characters the text may hold codes between braces, such as
+ * `{63}`, `{red}` or `{fill}`.
+ *
+ * @param {string} text
+ * @param {{ heart?: boolean, strict?: boolean }} [options]
+ *   `strict` throws on an unknown code between braces instead of showing the
+ *   braces as parentheses.
+ * @returns {number[]}
+ */
+function encodeText(text, { heart = false, strict = false } = {}) {
+  /** @type {number[]} */
+  const codes = [];
+  const normalized = String(text ?? '').replace(/\r\n?|\u2028|\u2029/g, '\n');
+  for (const part of normalized.split(/(\{[^{}\n]*\})/)) {
+    if (/^\{[^{}\n]*\}$/.test(part)) {
+      const name = part.slice(1, -1).trim().toLowerCase();
+      const code = /^\d+$/.test(name) ? Number(name) : CODE_BY_NAME[name];
+      if (code === SPRING || isValidCode(code)) {
+        codes.push(code);
+        continue;
+      }
+      if (strict) throw new RangeError(`Invalid character code: ${part}`);
+    }
+    for (const char of part) codes.push(...encodeChar(char, heart));
+  }
+  return codes;
+}
+
+/**
+ * @param {number} code
+ * @param {{ heart?: boolean }} [options]
+ * @returns {string}
+ */
+function decodeCode(code, { heart = false } = {}) {
+  if (code === SPECIAL) return heart ? '❤' : '°';
+  return CHAR_BY_CODE[code] ?? EMOJI_BY_CHIP[code] ?? ' ';
+}
+
+/** @param {number} code */
+function isChip(code) {
+  return code >= CHIP.red && code <= CHIP.filled;
+}
+
+/**
+ * The words on a board as one line of text. Colour chips are decoration and
+ * only appear when there is nothing else to read.
+ *
+ * @param {number[][]} grid
+ * @param {{ heart?: boolean }} [options]
+ * @returns {string}
+ */
+function gridToText(grid, options = {}) {
+  const words = grid
+    .map((row) => row.map((code) => (isChip(code) ? ' ' : decodeCode(code, options))).join('').trim())
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ');
+  if (words) return words;
+  const chips = new Set(grid.flat().filter(isChip).map((code) => EMOJI_BY_CHIP[code]));
+  return Array.from(chips).join('');
+}
+
+/**
+ * A board as text, line by line and including colour chips.
+ *
+ * @param {number[][]} grid
+ * @param {{ heart?: boolean }} [options]
+ * @returns {string}
+ */
+function gridToLines(grid, options = {}) {
+  return grid
+    .map((row) => row.map((code) => decodeCode(code, options)).join('').trimEnd())
+    .join('\n');
+}
+
+module.exports = {
+  BLANK,
+  SPECIAL,
+  CHIP,
+  NEWLINE,
+  SPRING,
+  CHAR_BY_CODE,
+  CODE_BY_CHAR,
+  CODE_BY_NAME,
+  VALID_CODES,
+  isValidCode,
+  isChip,
+  encodeText,
+  decodeCode,
+  gridToText,
+  gridToLines,
+};
+  },
+  "grid": (module, exports, require) => {
+const { isValidCode, BLANK, CHIP } = require('./characters');
+const { VestaboardError, ErrorCode } = require('./errors');
+
+/** @typedef {number[][]} Grid Character codes, by row and then by column. */
+
+/**
+ * @param {number} rows
+ * @param {number} cols
+ * @param {number} [code]
+ * @returns {Grid}
+ */
+function createGrid(rows, cols, code = BLANK) {
+  return Array.from({ length: rows }, () => new Array(cols).fill(code));
+}
+
+/** @param {Grid} grid */
+function cloneGrid(grid) {
+  return grid.map((row) => row.slice());
+}
+
+/**
+ * @param {Grid|null|undefined} a
+ * @param {Grid|null|undefined} b
+ */
+function gridsEqual(a, b) {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  return a.every((row, y) => row.length === b[y].length && row.every((code, x) => code === b[y][x]));
+}
+
+/** @param {any} value */
+function isGrid(value) {
+  return Array.isArray(value)
+    && value.length > 0
+    && Array.isArray(value[0])
+    && value[0].length > 0
+    && value.every((row) => Array.isArray(row)
+      && row.length === value[0].length
+      && row.every((code) => Number.isInteger(code)));
+}
+
+/**
+ * Check a grid against the size of a board.
+ *
+ * @param {any} value
+ * @param {{ rows: number, cols: number }} size
+ * @returns {Grid}
+ */
+function assertGrid(value, { rows, cols }) {
+  if (!isGrid(value)) {
+    throw new VestaboardError(ErrorCode.INVALID_VBML, 'Not a two-dimensional array of character codes', {
+      tokens: { detail: 'Not rows of character codes with the same length' },
+    });
+  }
+  if (value.length !== rows || value[0].length !== cols) {
+    throw new VestaboardError(
+      ErrorCode.WRONG_SIZE,
+      `Expected ${cols}x${rows}, got ${value[0].length}x${value.length}`,
+      { tokens: { expected: `${cols} × ${rows}`, actual: `${value[0].length} × ${value.length}` } },
+    );
+  }
+  for (const row of value) {
+    for (const code of row) {
+      if (!isValidCode(code)) {
+        throw new VestaboardError(ErrorCode.INVALID_VBML, `Invalid character code ${code}`, {
+          tokens: { detail: `Invalid character code: ${code}` },
+        });
+      }
+    }
+  }
+  return value;
+}
+
+/**
+ * The chip that looks the same as an empty flap.
+ *
+ * @param {'black'|'white'} boardColor
+ */
+function blankChip(boardColor) {
+  return boardColor === 'white' ? CHIP.white : CHIP.black;
+}
+
+/**
+ * Whether a grid shows nothing. A chip in the colour of the board counts as
+ * empty: the eye can't tell the difference.
+ *
+ * @param {Grid|null|undefined} grid
+ * @param {'black'|'white'} [boardColor]
+ */
+function isBlank(grid, boardColor = 'black') {
+  if (!grid) return false;
+  const chip = blankChip(boardColor);
+  return grid.every((row) => row.every((code) => code === BLANK || code === chip));
+}
+
+/**
+ * Replace the "filled" chip, which the Local API doesn't know, by the chip with
+ * the same look: white on a black board and black on a white board.
+ *
+ * @param {Grid} grid
+ * @param {'black'|'white'} boardColor
+ * @returns {Grid}
+ */
+function resolveFilled(grid, boardColor) {
+  const chip = boardColor === 'white' ? CHIP.black : CHIP.white;
+  return grid.map((row) => row.map((code) => (code === CHIP.filled ? chip : code)));
+}
+
+/**
+ * Cut the part of one physical board out of a large grid.
+ *
+ * @param {Grid} grid
+ * @param {number} top
+ * @param {number} left
+ * @param {number} rows
+ * @param {number} cols
+ * @returns {Grid}
+ */
+function sliceGrid(grid, top, left, rows, cols) {
+  return grid.slice(top, top + rows).map((row) => row.slice(left, left + cols));
+}
+
+/**
+ * Copy a grid into a larger one, in place. Whatever falls outside is dropped.
+ *
+ * @param {Grid} target
+ * @param {Grid} source
+ * @param {number} top
+ * @param {number} left
+ */
+function pasteGrid(target, source, top, left) {
+  source.forEach((row, y) => {
+    const targetRow = target[top + y];
+    if (!targetRow) return;
+    row.forEach((code, x) => {
+      const col = left + x;
+      if (col >= 0 && col < targetRow.length) targetRow[col] = code;
+    });
+  });
+  return target;
+}
+
+module.exports = {
+  createGrid,
+  cloneGrid,
+  gridsEqual,
+  isGrid,
+  assertGrid,
+  blankChip,
+  isBlank,
+  resolveFilled,
+  sliceGrid,
+  pasteGrid,
+};
+  },
+  "layout": (module, exports, require) => {
+const { BLANK, NEWLINE, SPRING, encodeText, isChip } = require('./characters');
+const { createGrid } = require('./grid');
+
+/** @typedef {'left'|'center'|'right'|'justified'} Justify */
+/** @typedef {'top'|'center'|'bottom'|'justified'} Align */
+
+/** @type {readonly Justify[]} */
+const JUSTIFY = Object.freeze(['left', 'center', 'right', 'justified']);
+/** @type {readonly Align[]} */
+const ALIGN = Object.freeze(['top', 'center', 'bottom', 'justified']);
+
+/** @param {number[]} line */
+function trimEnd(line) {
+  let end = line.length;
+  while (end > 0 && line[end - 1] === BLANK) end -= 1;
+  return line.slice(0, end);
+}
+
+/** @param {number[]} line */
+function trimStart(line) {
+  let start = 0;
+  while (start < line.length && line[start] === BLANK) start += 1;
+  return line.slice(start);
+}
+
+/**
+ * Flaps a line takes up. Springs only fill what is left, so they don't count.
+ *
+ * @param {number[]} line
+ */
+function lineWidth(line) {
+  return line.filter((code) => code !== SPRING).length;
+}
+
+/**
+ * Break one line into as many as needed, preferably between words. Every colour
+ * chip is a word by itself, so a row of them continues on the next line.
+ *
+ * @param {number[]} codes
+ * @param {number} width
+ * @returns {number[][]}
+ */
+function wrapLine(codes, width) {
+  /** @type {number[][]} */
+  const lines = [];
+  /** @type {number[]} */
+  let line = [];
+  /** @type {number[]} */
+  let gap = [];
+  /** @type {number[]} */
+  let word = [];
+
+  const flushWord = () => {
+    if (word.length === 0) return;
+    if (lineWidth(line) + lineWidth(gap) + word.length > width) {
+      if (lineWidth(line) > 0) lines.push(line);
+      line = [];
+      gap = [];
+      // Words that don't fit on any line are cut into pieces
+      while (word.length > width) {
+        lines.push(word.slice(0, width));
+        word = word.slice(width);
+      }
+    }
+    line = [...line, ...gap, ...word];
+    gap = [];
+    word = [];
+  };
+
+  for (const code of codes) {
+    if (code === BLANK || code === SPRING) {
+      flushWord();
+      gap.push(code);
+    } else if (isChip(code)) {
+      flushWord();
+      word.push(code);
+      flushWord();
+    } else {
+      word.push(code);
+    }
+  }
+  flushWord();
+  // A spring at the end pushes the text before it to the left
+  if (gap.includes(SPRING)) line = [...line, ...gap.filter((code) => code === SPRING)];
+  lines.push(line);
+  return lines;
+}
+
+/**
+ * Give every spring in a line its share of the space that is left.
+ *
+ * @param {number[]} line
+ * @param {number} width
+ * @returns {number[]}
+ */
+function stretchLine(line, width) {
+  const springs = line.filter((code) => code === SPRING).length;
+  if (springs === 0) return line;
+  const space = Math.max(0, width - lineWidth(line));
+  let used = 0;
+  let seen = 0;
+  return line.flatMap((code) => {
+    if (code !== SPRING) return [code];
+    seen += 1;
+    const until = Math.floor((space * seen) / springs);
+    const share = until - used;
+    used = until;
+    return new Array(share).fill(BLANK);
+  });
+}
+
+/**
+ * Lay out character codes on a board, or on part of one.
+ *
+ * `justified` puts the text as a block in the middle of the board, with its
+ * lines starting below each other. This is what the Vestaboard app does.
+ *
+ * @param {number[]} codes From `encodeText`.
+ * @param {object} options
+ * @param {number} options.rows
+ * @param {number} options.cols
+ * @param {Justify} [options.justify]
+ * @param {Align} [options.align]
+ * @param {boolean} [options.keepSpaces] Keep spaces at the start of a line and
+ *   empty lines around the text, instead of dropping them like VBML does.
+ * @returns {{ grid: number[][], overflow: boolean }} `overflow` tells whether
+ *   part of the text didn't fit.
+ */
+function layoutCodes(codes, {
+  rows, cols, justify = 'left', align = 'top', keepSpaces = false,
+}) {
+  /** @type {number[][]} */
+  const sourceLines = [[]];
+  for (const code of codes) {
+    if (code === NEWLINE) sourceLines.push([]);
+    else sourceLines[sourceLines.length - 1].push(code);
+  }
+
+  let lines = sourceLines.flatMap((source) => wrapLine(
+    trimEnd(keepSpaces && justify === 'left' ? source : trimStart(source)),
+    cols,
+  ));
+  lines = lines.map((line) => stretchLine(line, cols));
+  if (!keepSpaces) {
+    while (lines.length > 0 && lines[0].length === 0) lines.shift();
+    while (lines.length > 0 && lines[lines.length - 1].length === 0) lines.pop();
+  }
+
+  const overflow = lines.length > rows;
+  if (overflow) lines = align === 'bottom' ? lines.slice(-rows) : lines.slice(0, rows);
+
+  const spareRows = rows - lines.length;
+  let top = 0;
+  if (align === 'center') top = Math.floor(spareRows / 2);
+  else if (align === 'justified') top = Math.ceil(spareRows / 2);
+  else if (align === 'bottom') top = spareRows;
+
+  const longest = Math.max(0, ...lines.map((line) => line.length));
+  const grid = createGrid(rows, cols);
+  lines.forEach((line, index) => {
+    let left = 0;
+    if (justify === 'center') left = Math.floor((cols - line.length) / 2);
+    else if (justify === 'justified') left = Math.floor((cols - longest) / 2);
+    else if (justify === 'right') left = cols - line.length;
+    line.forEach((code, offset) => {
+      grid[top + index][left + offset] = code;
+    });
+  });
+  return { grid, overflow };
+}
+
+/**
+ * Lay out plain text on a board.
+ *
+ * @param {string} text
+ * @param {{ rows: number, cols: number, justify?: Justify, align?: Align, heart?: boolean }} options
+ */
+function layoutText(text, options) {
+  return layoutCodes(encodeText(text, { heart: options.heart }), { keepSpaces: true, ...options });
+}
+
+/**
+ * Put every text on a line of its own, cutting off what doesn't fit.
+ *
+ * @param {string[]} texts
+ * @param {{ rows: number, cols: number, justify?: Justify, align?: Align, heart?: boolean }} options
+ */
+function layoutLines(texts, options) {
+  const { rows, cols, heart } = options;
+  let overflow = texts.length > rows;
+  /** @type {number[]} */
+  const codes = [];
+  texts.slice(0, rows).forEach((text, index) => {
+    let line = encodeText(text, { heart }).map((code) => (code === NEWLINE ? BLANK : code));
+    if (lineWidth(line) > cols) {
+      overflow = true;
+      let used = 0;
+      line = line.filter((code) => {
+        if (code === SPRING) return true;
+        used += 1;
+        return used <= cols;
+      });
+    }
+    if (index > 0) codes.push(NEWLINE);
+    codes.push(...line);
+  });
+  const result = layoutCodes(codes, { keepSpaces: true, ...options });
+  return { grid: result.grid, overflow: overflow || result.overflow };
+}
+
+module.exports = {
+  JUSTIFY,
+  ALIGN,
+  layoutCodes,
+  layoutText,
+  layoutLines,
+};
+  },
+  "models": (module, exports, require) => {
+/**
+ * Physical Vestaboard models. A Note Array is a grid of Notes that acts as one
+ * large board; its size follows from the number of Notes.
+ */
+const FLAGSHIP = Object.freeze({ id: 'flagship', rows: 6, cols: 22 });
+const NOTE = Object.freeze({ id: 'note', rows: 3, cols: 15 });
+
+const MODELS = Object.freeze({ flagship: FLAGSHIP, note: NOTE });
+
+/** The arrangements the Vestaboard app offers. Any other grid works as well. */
+const NOTE_ARRAY_PRESETS = Object.freeze([
+  { tilesX: 2, tilesY: 1 },
+  { tilesX: 4, tilesY: 1 },
+  { tilesX: 1, tilesY: 2 },
+  { tilesX: 1, tilesY: 4 },
+  { tilesX: 2, tilesY: 2 },
+]);
+
+const MAX_TILES = 24;
+
+/**
+ * @typedef {object} Geometry
+ * @property {'flagship'|'note'|'note-array'} model
+ * @property {number} rows Rows of the whole board.
+ * @property {number} cols Columns of the whole board.
+ * @property {number} tilesX Number of physical boards next to each other.
+ * @property {number} tilesY Number of physical boards on top of each other.
+ * @property {number} tileRows Rows of one physical board.
+ * @property {number} tileCols Columns of one physical board.
+ */
+
+/**
+ * @param {'flagship'|'note'|'note-array'} model
+ * @param {number} [tilesX]
+ * @param {number} [tilesY]
+ * @returns {Geometry}
+ */
+function createGeometry(model, tilesX = 1, tilesY = 1) {
+  const base = model === 'flagship' ? FLAGSHIP : NOTE;
+  const x = model === 'note-array' ? tilesX : 1;
+  const y = model === 'note-array' ? tilesY : 1;
+  return {
+    model,
+    rows: base.rows * y,
+    cols: base.cols * x,
+    tilesX: x,
+    tilesY: y,
+    tileRows: base.rows,
+    tileCols: base.cols,
+  };
+}
+
+/**
+ * Recognise a board by the size of its message.
+ *
+ * @param {number} rows
+ * @param {number} cols
+ * @returns {Geometry|null} `null` for a size no Vestaboard has.
+ */
+function detectGeometry(rows, cols) {
+  if (rows === FLAGSHIP.rows && cols === FLAGSHIP.cols) return createGeometry('flagship');
+  if (rows === NOTE.rows && cols === NOTE.cols) return createGeometry('note');
+  if (rows > 0 && cols > 0 && rows % NOTE.rows === 0 && cols % NOTE.cols === 0) {
+    return createGeometry('note-array', cols / NOTE.cols, rows / NOTE.rows);
+  }
+  return null;
+}
+
+module.exports = {
+  MODELS,
+  NOTE_ARRAY_PRESETS,
+  MAX_TILES,
+  createGeometry,
+  detectGeometry,
+};
+  },
+  "theme": (module, exports, require) => {
+/**
+ * What a Vestaboard looks like. Shared by the images Homey shows and by the
+ * widget and the other views.
+ */
+
+/** Colours of the chips, by character code. */
+const CHIP_COLORS = Object.freeze({
+  63: '#da291c',
+  64: '#fa7400',
+  65: '#fcb81b',
+  66: '#1f9a44',
+  67: '#2083d5',
+  68: '#702f8a',
+  69: '#ffffff',
+  70: '#1b1c1e',
+});
+
+const BOARD_COLORS = Object.freeze({
+  black: {
+    frame: '#0d0d0e', flap: '#1b1c1e', line: '#0b0b0c', ink: '#f4f4f2',
+  },
+  white: {
+    frame: '#e3e3e6', flap: '#ffffff', line: '#dcdce0', ink: '#1b1c1e',
+  },
+});
+
+const HEART_COLOR = '#da291c';
+
+/** Sizes of the flaps and the space between them, in pixels. */
+const SIZES = Object.freeze({
+  flapWidth: 24, flapHeight: 41, gapX: 9, gapY: 17, margin: 26, seam: 6,
+});
+
+module.exports = {
+  CHIP_COLORS, BOARD_COLORS, HEART_COLOR, SIZES,
+};
+  },
+  };
+  return Object.assign({}, ...Object.keys(modules).map(load));
+})();
+
+/**
+ * Make an element.
+ *
+ * @example h('button', { class: 'big', onclick: save }, 'Save')
+ */
+function h(tag, attributes = {}, ...children) {
+  const element = document.createElement(tag);
+  Object.entries(attributes).forEach(([name, value]) => {
+    if (value === undefined || value === null || value === false) return;
+    if (name.startsWith('on')) element.addEventListener(name.slice(2), value);
+    else if (name === 'value') element.value = value;
+    else element.setAttribute(name, value === true ? '' : value);
+  });
+  element.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
+  return element;
+}
+
+/** Text in the language of the user. */
+const t = (key, tokens) => Homey.__(key, tokens) || key;
+
+/** Fill in the texts of the elements that are already on the page. */
+function translatePage(root = document) {
+  root.querySelectorAll('[data-text]').forEach((element) => {
+    element.textContent = t(element.dataset.text);
+  });
+  root.querySelectorAll('[data-label]').forEach((element) => {
+    element.setAttribute('aria-label', t(element.dataset.label));
+    element.title = t(element.dataset.label);
+  });
+  root.querySelectorAll('[data-placeholder]').forEach((element) => {
+    element.placeholder = t(element.dataset.placeholder);
+  });
+}
+
+/**
+ * Draws a board that turns its flaps like a real one.
+ *
+ * @example
+ * const view = new BoardView(element);
+ * view.setBoard({ rows: 6, cols: 22, boardColor: 'black' });
+ * view.setGrid(grid);
+ */
+class BoardView {
+
+  constructor(element) {
+    this.element = element;
+    this.element.classList.add('vb-board');
+    this.flaps = [];
+    this.shown = null;
+    this.board = null;
+    this.animation = 0;
+    const resize = () => this.resize();
+    if (typeof ResizeObserver === 'undefined') window.addEventListener('resize', resize);
+    else new ResizeObserver(resize).observe(element);
+  }
+
+  /** @param {{ rows, cols, tileRows?, tileCols?, boardColor?, heart? }} board */
+  setBoard({
+    rows, cols, tileRows = rows, tileCols = cols, boardColor = 'black', heart = false,
+  }) {
+    const board = {
+      rows, cols, tileRows, tileCols, boardColor, heart,
+    };
+    const isSame = this.board && Object.keys(board).every((key) => board[key] === this.board[key]);
+    if (isSame) return;
+
+    const isSameSize = this.board && ['rows', 'cols', 'tileRows', 'tileCols'].every((key) => board[key] === this.board[key]);
+    this.board = board;
+    const colors = VB.BOARD_COLORS[boardColor];
+    Object.entries({ ...colors, heart: VB.HEART_COLOR }).forEach(([name, color]) => {
+      this.element.style.setProperty(`--vb-${name}`, color);
+    });
+    if (!isSameSize) this.build();
+    const grid = this.shown;
+    this.shown = null;
+    this.setGrid(isSameSize && grid ? grid : VB.createGrid(rows, cols), { animate: false });
+  }
+
+  build() {
+    const { rows, cols } = this.board;
+    this.stop();
+    this.shown = null;
+    this.element.textContent = '';
+    this.flaps = Array.from({ length: rows }, () => Array.from({ length: cols }, () => {
+      const flap = document.createElement('span');
+      flap.className = 'vb-flap';
+      this.element.append(flap);
+      return flap;
+    }));
+    this.width = 0;
+    this.resize();
+  }
+
+  /** Position of a flap in the units of `SIZES`. */
+  place(row, col) {
+    const {
+      flapWidth, flapHeight, gapX, gapY, margin, seam,
+    } = VB.SIZES;
+    const { tileRows, tileCols } = this.board;
+    return {
+      left: margin + col * (flapWidth + gapX) + Math.floor(col / tileCols) * seam,
+      top: margin + row * (flapHeight + gapY) + Math.floor(row / tileRows) * seam,
+    };
+  }
+
+  resize() {
+    const width = this.element.clientWidth;
+    if (!this.board || !width || width === this.width) return;
+    this.width = width;
+    const { rows, cols } = this.board;
+    const { flapWidth, flapHeight, margin } = VB.SIZES;
+    const last = this.place(rows - 1, cols - 1);
+    const unit = width / (last.left + flapWidth + margin);
+    const px = (value) => `${(value * unit).toFixed(2)}px`;
+    this.element.style.setProperty('--vb-line-width', px(1));
+    this.element.style.height = px(last.top + flapHeight + margin);
+    this.flaps.forEach((line, row) => line.forEach((flap, col) => {
+      const { left, top } = this.place(row, col);
+      Object.assign(flap.style, {
+        left: px(left), top: px(top), width: px(flapWidth), height: px(flapHeight), fontSize: px(33),
+      });
+    }));
+  }
+
+  paint(flap, code) {
+    const { heart, boardColor } = this.board;
+    const isChip = VB.isChip(code);
+    const isHeart = code === VB.SPECIAL && heart;
+    const chip = code === VB.CHIP.filled ? (boardColor === 'white' ? VB.CHIP.black : VB.CHIP.white) : code;
+    flap.classList.toggle('is-chip', isChip);
+    flap.classList.toggle('is-heart', isHeart);
+    flap.style.background = isChip ? VB.CHIP_COLORS[chip] : '';
+    flap.textContent = isChip || code === VB.BLANK ? '' : isHeart ? '♥' : VB.decodeCode(code);
+  }
+
+  stop() {
+    cancelAnimationFrame(this.animation);
+    this.animation = 0;
+  }
+
+  /**
+   * @param {number[][]|null} grid `null` when it isn't known what the board shows.
+   * @param {{ animate?: boolean }} [options]
+   */
+  setGrid(grid, { animate = true } = {}) {
+    this.element.classList.toggle('is-unknown', grid === null);
+    const next = grid ?? VB.createGrid(this.board.rows, this.board.cols);
+    if (next.length !== this.board.rows || next[0].length !== this.board.cols) return;
+    const previous = this.shown;
+    this.stop();
+    this.shown = VB.cloneGrid(next);
+
+    const isStill = !animate || !previous || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isStill) {
+      next.forEach((line, row) => line.forEach((code, col) => this.paint(this.flaps[row][col], code)));
+      return;
+    }
+
+    // Every flap turns past a few others before it reaches the right one
+    const turning = [];
+    next.forEach((line, row) => line.forEach((code, col) => {
+      if (code === previous[row][col]) {
+        this.paint(this.flaps[row][col], code);
+        return;
+      }
+      const turns = 3 + Math.floor(Math.random() * 5);
+      turning.push({
+        flap: this.flaps[row][col], code, turns, start: Math.random() * 250, turned: 0,
+      });
+    }));
+    const codes = [...VB.VALID_CODES];
+    let begin = null;
+    const step = (time) => {
+      begin ??= time;
+      let isBusy = false;
+      turning.forEach((item) => {
+        const due = Math.min(item.turns, Math.floor((time - begin - item.start) / 75) + 1);
+        if (due > item.turned) {
+          item.turned = due;
+          const isLast = due === item.turns;
+          this.paint(item.flap, isLast ? item.code : codes[Math.floor(Math.random() * codes.length)]);
+          item.flap.classList.remove('is-turning');
+          void item.flap.offsetWidth; // Starts the animation again
+          item.flap.classList.add('is-turning');
+        }
+        if (item.turned < item.turns) isBusy = true;
+      });
+      this.animation = isBusy ? requestAnimationFrame(step) : 0;
+    };
+    this.animation = requestAnimationFrame(step);
+  }
+
+  /** Change a single flap right away. */
+  setCode(row, col, code) {
+    this.shown[row][col] = code;
+    this.paint(this.flaps[row][col], code);
+  }
+
+  /** The flap at a point on the screen, or the nearest one. */
+  locate(clientX, clientY) {
+    const bounds = this.element.getBoundingClientRect();
+    const {
+      flapWidth, flapHeight, margin, gapX, gapY,
+    } = VB.SIZES;
+    const { rows, cols } = this.board;
+    const unit = (this.place(0, cols - 1).left + flapWidth + margin) / bounds.width;
+    const find = (value, count, size, gap, position) => {
+      for (let index = 0; index < count; index++) {
+        if (value < position(index) + size + gap / 2) return index;
+      }
+      return count - 1;
+    };
+    return {
+      row: find((clientY - bounds.top) * unit, rows, flapHeight, gapY, (row) => this.place(row, 0).top),
+      col: find((clientX - bounds.left) * unit, cols, flapWidth, gapX, (col) => this.place(0, col).left),
+    };
+  }
+
+}
+
+/** The view to add a board, and to repair one. */
+const LOCAL_API_URL = 'https://www.vestaboard.com/local-api';
+const TOKEN_URL = 'https://web.vestaboard.com';
+
+const root = document.getElementById('vb-pair');
+
+const state = {
+  /** What the driver knows: the model, and the connections so far. */
+  context: null,
+  /** Boards on the network, or `null` while searching. */
+  boards: null,
+  /** Position of the Note that is being connected. */
+  tile: { row: 0, col: 0 },
+  host: '',
+  /** What the boards show, by position; `cloud` holds the whole board. */
+  grids: {},
+  newKeys: [],
+  name: '',
+  boardColor: 'black',
+  specialFlap: 'degree',
+  connection: null,
+};
+
+const isArray = () => state.context.model === 'note-array';
+const isDone = (row, col) => state.context.tiles.some((tile) => tile.row === row && tile.col === col);
+const isLocalComplete = () => state.context.tiles.length > 0
+  && state.context.tiles.length === state.context.tilesX * state.context.tilesY;
+
+/** Ask the driver something. Fails with a text for the user. */
+async function ask(event, data) {
+  const answer = await Homey.emit(event, data);
+  if (answer?.ok) return answer.result;
+  const error = new Error(answer?.message || t('pair.unknown_error'));
+  error.newKey = answer?.newKey;
+  throw error;
+}
+
+function show(...children) {
+  root.replaceChildren(...children.flat(Infinity).filter(Boolean));
+  window.scrollTo(0, 0);
+}
+
+const heading = (title, intro) => [
+  h('h1', { class: 'vb-heading' }, title),
+  intro && h('p', { class: 'vb-intro' }, intro),
+];
+
+const button = (text, onclick, kind = '') => h('button', { type: 'button', class: `vb-button ${kind}`, onclick }, text);
+
+const link = (url) => h('a', {
+  href: url,
+  target: '_blank',
+  rel: 'noopener',
+  onclick: (event) => {
+    if (typeof Homey.openURL !== 'function') return;
+    event.preventDefault();
+    Homey.openURL(url);
+  },
+}, url.replace(/^https:\/\/(www\.)?/, ''));
+
+/** A list of steps, in which `{link}` becomes a link. */
+const help = (title, steps, url, open = false) => h('details', { class: 'vb-help', open }, [
+  h('summary', {}, title),
+  h('ol', { class: 'vb-steps' }, steps.map((step) => {
+    const [before, after] = t(step).split('{link}');
+    return h('li', {}, before, after === undefined ? null : link(url), after ?? null);
+  })),
+]);
+
+/** Shows a key that can't be requested again. */
+const keyNotice = (key) => {
+  const copied = h('span', {});
+  return h('div', { class: 'vb-note' }, [
+    h('strong', {}, t('pair.new_key.title')),
+    h('code', { class: 'vb-key' }, key),
+    h('p', {}, t('pair.new_key.text')),
+    navigator.clipboard && button(t('pair.new_key.copy'), () => {
+      navigator.clipboard.writeText(key).then(() => {
+        copied.textContent = ` ✓ ${t('pair.new_key.copied')}`;
+      }, () => {});
+    }, 'is-small'),
+    copied,
+  ]);
+};
+
+/**
+ * A form that is busy for a while, and may fail.
+ *
+ * @param {() => any[]} fields
+ * @param {{ text: string, action: () => Promise<any> }} submit
+ */
+function form(fields, { text, action }) {
+  const submitButton = h('button', { type: 'submit', class: 'vb-button is-primary' }, text);
+  const message = h('div', {});
+  return h('form', {
+    onsubmit: async (event) => {
+      event.preventDefault();
+      if (submitButton.disabled) return;
+      submitButton.disabled = true;
+      submitButton.textContent = t('pair.busy');
+      message.replaceChildren();
+      try {
+        await action();
+      } catch (error) {
+        message.replaceChildren(h('div', { class: 'vb-error', role: 'alert' }, error.message));
+        if (error.newKey) message.append(keyNotice(error.newKey));
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = text;
+      }
+    },
+  }, fields, message, submitButton);
+}
+
+// Steps
+
+function showChoice() {
+  const option = (kind, onclick) => h('button', { type: 'button', class: 'vb-card', onclick }, [
+    h('strong', {}, t(`pair.choose.${kind}`)),
+    h('small', {}, t(`pair.choose.${kind}_text`)),
+  ]);
+  show(
+    heading(t('pair.choose.title'), t('pair.choose.text')),
+    option('local', () => (isArray() ? showArrangement(showLocal) : showLocal())),
+    option('cloud', showCloud),
+  );
+}
+
+/** Choose how the Notes of an array hang. */
+function showArrangement(next) {
+  const { context } = state;
+  const isPreset = (tilesX, tilesY) => VB.NOTE_ARRAY_PRESETS.some((preset) => preset.tilesX === tilesX && preset.tilesY === tilesY);
+  let { tilesX, tilesY } = context.tilesX * context.tilesY > 1 ? context : VB.NOTE_ARRAY_PRESETS[0];
+
+  const map = (x, y) => h('span', { class: 'vb-map', style: `display:grid;grid-template-columns:repeat(${x},16px);justify-content:center;opacity:1;background:none` },
+    Array.from({ length: x * y }, () => h('span', { style: 'height:7px' })));
+  const options = h('div', { class: 'vb-options' });
+  const across = h('input', {
+    id: 'vb-across', type: 'number', min: 1, max: context.maxTiles, value: tilesX, inputmode: 'numeric',
+  });
+  const down = h('input', {
+    id: 'vb-down', type: 'number', min: 1, max: context.maxTiles, value: tilesY, inputmode: 'numeric',
+  });
+  const size = h('p', { class: 'vb-intro' });
+  const update = () => {
+    options.replaceChildren(...VB.NOTE_ARRAY_PRESETS.map((preset) => {
+      const isSelected = preset.tilesX === tilesX && preset.tilesY === tilesY;
+      return h('button', {
+        type: 'button',
+        class: `vb-card ${isSelected ? 'is-selected' : ''}`,
+        'aria-pressed': String(isSelected),
+        onclick: () => {
+          ({ tilesX, tilesY } = preset);
+          across.value = tilesX;
+          down.value = tilesY;
+          update();
+        },
+      }, map(preset.tilesX, preset.tilesY), `${preset.tilesX} × ${preset.tilesY}`);
+    }));
+    size.textContent = t('pair.arrange.size', {
+      cols: tilesX * context.tileCols || 0, rows: tilesY * context.tileRows || 0,
+    });
+  };
+  const read = () => {
+    tilesX = Number(across.value);
+    tilesY = Number(down.value);
+    update();
+  };
+  across.addEventListener('input', read);
+  down.addEventListener('input', read);
+  update();
+
+  show(
+    heading(t('pair.arrange.title'), t('pair.arrange.text')),
+    form([
+      options,
+      h('details', { class: 'vb-help', open: !isPreset(tilesX, tilesY) }, [
+        h('summary', {}, t('pair.arrange.other')),
+        h('div', { class: 'vb-field' }, h('label', { for: 'vb-across' }, t('pair.arrange.across')), across),
+        h('div', { class: 'vb-field' }, h('label', { for: 'vb-down' }, t('pair.arrange.down')), down),
+      ]),
+      size,
+    ], {
+      text: t('pair.next'),
+      action: async () => {
+        Object.assign(context, await ask('set_layout', { tilesX, tilesY }));
+        next();
+      },
+    }),
+    button(t('pair.back'), back),
+  );
+}
+
+/** Where the back button leads: to what has been set up, or to the beginning. */
+function back() {
+  const hasConnection = state.context.hasCloud || isLocalComplete();
+  if (hasConnection || state.context.isRepair) showFinish();
+  else showChoice();
+}
+
+function selectNextTile() {
+  const { tilesX, tilesY } = state.context;
+  for (let row = 0; row < tilesY; row++) {
+    for (let col = 0; col < tilesX; col++) {
+      if (!isDone(row, col)) {
+        state.tile = { row, col };
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+async function search(update) {
+  state.boards = null;
+  update();
+  try {
+    state.boards = await ask('discover');
+  } catch {
+    state.boards = [];
+  }
+  update();
+}
+
+function showLocal({ keepTile = false } = {}) {
+  const { context } = state;
+  if (!keepTile) {
+    if (!isArray() || !selectNextTile()) state.tile = { row: 0, col: 0 };
+  }
+  const { row, col } = state.tile;
+  const current = context.tiles.find((tile) => tile.row === row && tile.col === col);
+  const host = h('input', {
+    id: 'vb-host', type: 'text', value: current?.host ?? '', placeholder: '192.168.1.20', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
+  });
+  const key = h('input', {
+    id: 'vb-key', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: current ? t('pair.local.key_known') : '',
+  });
+
+  const list = h('div', {});
+  const isTaken = (address) => context.tiles.some((tile) => tile.host === address && !(tile.row === row && tile.col === col));
+  const update = () => {
+    if (!list.isConnected && state.boards !== null) return;
+    if (state.boards === null) {
+      list.replaceChildren(h('p', { class: 'vb-busy' }, t('pair.local.searching')));
+      return;
+    }
+    const usable = state.boards.filter((board) => board.enabled && !board.inUse && !isTaken(board.host));
+    if (!host.value && usable.length > 0) host.value = usable[0].host;
+    list.replaceChildren(
+      ...state.boards.map((board) => {
+        const isUsed = board.inUse || isTaken(board.host);
+        const isSelected = host.value.trim() === board.host;
+        return h('button', {
+          type: 'button',
+          class: `vb-card ${isSelected ? 'is-selected' : ''}`,
+          disabled: isUsed,
+          'aria-pressed': String(isSelected),
+          onclick: () => {
+            host.value = board.host;
+            update();
+          },
+        }, h('strong', {}, board.name ?? 'Vestaboard'), h('small', {}, [
+          board.host,
+          isUsed ? ` · ${t('pair.local.in_use')}` : '',
+          board.enabled ? '' : ` · ${t('pair.local.not_enabled')}`,
+        ]));
+      }),
+      ...(state.boards.length === 0 ? [h('p', { class: 'vb-busy' }, t('pair.local.none_found'))] : []),
+      h('p', {}, button(t('pair.local.search_again'), () => search(update), 'is-small')),
+    );
+  };
+  host.addEventListener('input', () => state.boards && update());
+
+  const tiles = isArray() && h('div', {
+    class: 'vb-tiles', style: `grid-template-columns:repeat(${context.tilesX},1fr)`,
+  }, Array.from({ length: context.tilesX * context.tilesY }, (_, index) => {
+    const position = { row: Math.floor(index / context.tilesX), col: index % context.tilesX };
+    const isSelected = position.row === row && position.col === col;
+    const done = isDone(position.row, position.col);
+    return h('button', {
+      type: 'button',
+      class: `vb-tile ${isSelected ? 'is-selected' : ''} ${done ? 'is-done' : ''}`,
+      'aria-label': `${t('pair.local.note', { row: position.row + 1, col: position.col + 1 })}${done ? ' ✓' : ''}`,
+      'aria-pressed': String(isSelected),
+      onclick: () => {
+        state.tile = position;
+        showLocal({ keepTile: true });
+      },
+    }, done ? '✓' : String(index + 1));
+  }));
+
+  show(
+    heading(t('pair.local.title'), isArray() ? t('pair.local.text_array') : t('pair.local.text')),
+    state.newKeys.map(keyNotice),
+    tiles,
+    isArray() && h('p', {}, h('strong', {}, t('pair.local.note', { row: row + 1, col: col + 1 }))),
+    help(t('pair.local.help'), ['pair.local.help_1', 'pair.local.help_2', 'pair.local.help_3', 'pair.local.help_4'], LOCAL_API_URL, !current && context.tiles.length === 0),
+    list,
+    form([
+      h('div', { class: 'vb-field' }, h('label', { for: 'vb-host' }, t('pair.local.host')), host),
+      h('div', { class: 'vb-field' }, h('label', { for: 'vb-key' }, t('pair.local.key')), key, h('small', {}, t('pair.local.key_hint'))),
+    ], {
+      text: t('pair.connect'),
+      action: async () => {
+        const result = await ask('connect_local', {
+          host: host.value, credential: key.value, row, col,
+        });
+        context.tiles = [
+          ...context.tiles.filter((tile) => tile.row !== row || tile.col !== col), { row, col, host: result.host },
+        ];
+        state.grids[`${row}.${col}`] = result.grid;
+        if (result.newKey) state.newKeys.push(result.newKey);
+        if (result.isComplete) showFinish();
+        else showLocal();
+      },
+    }),
+    isArray() && button(t('pair.arrange.change'), () => showArrangement(showLocal)),
+    button(t('pair.back'), back),
+  );
+  if (state.boards === null) search(update);
+  else update();
+}
+
+function showCloud() {
+  const { context } = state;
+  const token = h('input', {
+    id: 'vb-token', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
+  });
+  show(
+    heading(t('pair.cloud.title'), t(isArray() ? 'pair.cloud.text_array' : 'pair.cloud.text')),
+    help(t('pair.cloud.help'), ['pair.cloud.help_1', 'pair.cloud.help_2', 'pair.cloud.help_3'], TOKEN_URL, !context.hasCloud),
+    form([
+      h('div', { class: 'vb-field' }, h('label', { for: 'vb-token' }, t('pair.cloud.token')), token),
+    ], {
+      text: t('pair.connect'),
+      action: async () => {
+        const result = await ask('connect_cloud', { token: token.value });
+        context.hasCloud = true;
+        Object.assign(context, { tilesX: result.tilesX, tilesY: result.tilesY });
+        state.grids.cloud = result.grid;
+        // Without a message on the board its size is unknown
+        if (isArray() && !result.isLayoutKnown && context.tiles.length === 0) showArrangement(showFinish);
+        else showFinish();
+      },
+    }),
+    button(t('pair.back'), back),
+  );
+}
+
+/** What the board shows now, as far as we know. */
+function getPreview() {
+  const { grids, context } = state;
+  const {
+    tilesX, tilesY, tileRows, tileCols,
+  } = context;
+  if (context.tiles.some(({ row, col }) => grids[`${row}.${col}`])) {
+    const grid = VB.createGrid(tilesY * tileRows, tilesX * tileCols);
+    context.tiles.forEach(({ row, col }) => {
+      const part = grids[`${row}.${col}`];
+      if (part) VB.pasteGrid(grid, part, row * tileRows, col * tileCols);
+    });
+    return grid;
+  }
+  return grids.cloud ?? null;
+}
+
+function showFinish() {
+  const { context } = state;
+  const hasLocal = isLocalComplete();
+  const isBoth = hasLocal && context.hasCloud;
+  state.connection = isBoth ? state.connection ?? context.connection ?? 'local' : hasLocal ? 'local' : 'cloud';
+
+  const card = (kind, isConnected, details, setUp) => h('div', { class: 'vb-card' }, h('div', { class: 'vb-row' }, [
+    h('div', {}, [
+      h('strong', {}, t(`pair.choose.${kind}`)),
+      h('small', {}, isConnected ? `✓ ${details}` : t(`pair.finish.${kind}_missing`)),
+    ]),
+    h('div', {}, button(t(isConnected ? 'pair.finish.change' : 'pair.finish.set_up'), setUp, 'is-small')),
+  ]), isConnected && isBoth && h('p', { style: 'margin:10px 0 0' }, button(t('pair.finish.remove'), async () => {
+    Object.assign(context, await ask('forget', { connection: kind }));
+    showFinish();
+  }, 'is-small')));
+
+  const localDetails = context.tiles.length > 1
+    ? t('pair.finish.notes', { count: context.tiles.length })
+    : context.tiles[0]?.host;
+  const setUpLocal = () => {
+    if (isArray() && context.tiles.length === 0 && !context.hasCloud) showArrangement(showLocal);
+    else showLocal();
+  };
+
+  const preview = h('div', {});
+  const view = new BoardView(preview);
+  const drawPreview = () => {
+    view.setBoard({
+      rows: context.tilesY * context.tileRows,
+      cols: context.tilesX * context.tileCols,
+      tileRows: context.tileRows,
+      tileCols: context.tileCols,
+      boardColor: state.boardColor,
+      heart: context.model !== 'flagship' || state.specialFlap === 'heart',
+    });
+    view.setGrid(getPreview(), { animate: false });
+  };
+
+  const choice = (name, values, onchange) => h('div', { class: 'vb-swatches' }, values.map(({ id, text, color }) => h('label', {}, [
+    h('input', {
+      type: 'radio', name, value: id, checked: state[name] === id, onchange: () => {
+        state[name] = id;
+        onchange?.();
+      },
+    }),
+    color && h('i', { style: `background:${color}` }),
+    text,
+  ])));
+
+  const name = h('input', {
+    id: 'vb-name', type: 'text', value: state.name || context.name, maxlength: 60, oninput: () => {
+      state.name = name.value;
+    },
+  });
+
+  show(
+    context.isRepair ? heading(t('pair.repair.title'), t('pair.repair.text')) : heading(t('pair.finish.title'), t('pair.finish.text')),
+    !context.isRepair && h('div', { class: 'vb-preview' }, preview),
+    state.newKeys.map(keyNotice),
+    form([
+      !context.isRepair && [
+        h('div', { class: 'vb-field' }, h('label', { for: 'vb-name' }, t('pair.finish.name')), name),
+        h('div', { class: 'vb-field' }, h('label', {}, t('pair.finish.color')), choice('boardColor', [
+          { id: 'black', text: t('pair.finish.black'), color: '#1b1c1e' },
+          { id: 'white', text: t('pair.finish.white'), color: '#ffffff' },
+        ], drawPreview)),
+        context.model === 'flagship' && h('div', { class: 'vb-field' }, [
+          h('label', {}, t('pair.finish.flap')),
+          choice('specialFlap', [
+            { id: 'degree', text: `° ${t('pair.finish.degree')}` },
+            { id: 'heart', text: `♥ ${t('pair.finish.heart')}` },
+          ], drawPreview),
+          h('small', {}, t('pair.finish.flap_hint')),
+        ]),
+      ],
+      h('div', { class: 'vb-section' }, [
+        h('p', {}, h('strong', {}, t('pair.finish.connections'))),
+        card('local', hasLocal, localDetails, setUpLocal),
+        card('cloud', context.hasCloud, t('pair.finish.connected'), showCloud),
+        isBoth && h('div', { class: 'vb-field' }, [
+          h('label', {}, t('pair.finish.preferred')),
+          choice('connection', [
+            { id: 'local', text: t('pair.choose.local') },
+            { id: 'cloud', text: t('pair.choose.cloud') },
+          ]),
+          h('small', {}, t('pair.finish.preferred_hint')),
+        ]),
+      ]),
+    ], {
+      text: t(context.isRepair ? 'pair.save' : 'pair.finish.add'),
+      action: async () => {
+        const device = await ask('finish', {
+          name: name.value, boardColor: state.boardColor, specialFlap: state.specialFlap, connection: state.connection,
+        });
+        if (device) await Homey.createDevice(device);
+        await Homey.done();
+      },
+    }),
+  );
+  if (!context.isRepair) drawPreview();
+}
+
+async function start() {
+  Homey.setTitle?.(t('pair.title'));
+  show(h('p', { class: 'vb-busy' }, t('pair.busy')));
+  try {
+    state.context = await ask('context');
+    if (state.context.isRepair) showFinish();
+    else showChoice();
+  } catch (error) {
+    show(h('div', { class: 'vb-error', role: 'alert' }, error.message), button(t('pair.retry'), start));
+  }
+}
+
+start();
+})();
+</script>

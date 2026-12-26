@@ -1,0 +1,38 @@
+{
+  "type": "group",
+  "label": {
+    "en": "Board",
+    "nl": "Bord"
+  },
+  "children": [
+    {
+      "id": "board_color",
+      "type": "dropdown",
+      "label": {
+        "en": "Color of the board",
+        "nl": "Kleur van het bord"
+      },
+      "value": "black",
+      "values": [
+        {
+          "id": "black",
+          "label": {
+            "en": "Black",
+            "nl": "Zwart"
+          }
+        },
+        {
+          "id": "white",
+          "label": {
+            "en": "White",
+            "nl": "Wit"
+          }
+        }
+      ],
+      "hint": {
+        "en": "Needed to show black and white as intended.",
+        "nl": "Nodig om zwart en wit goed weer te geven."
+      }
+    }
+  ]
+}

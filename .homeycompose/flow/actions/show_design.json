@@ -1,0 +1,33 @@
+{
+  "title": {
+    "en": "Show a design",
+    "nl": "Toon een ontwerp"
+  },
+  "titleFormatted": {
+    "en": "Show design [[design]]",
+    "nl": "Toon ontwerp [[design]]"
+  },
+  "hint": {
+    "en": "Make your own designs in the settings of this app.",
+    "nl": "Maak je eigen ontwerpen in de instellingen van deze app."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "autocomplete",
+      "name": "design",
+      "title": {
+        "en": "Design",
+        "nl": "Ontwerp"
+      },
+      "placeholder": {
+        "en": "Choose a design",
+        "nl": "Kies een ontwerp"
+      }
+    }
+  ]
+}

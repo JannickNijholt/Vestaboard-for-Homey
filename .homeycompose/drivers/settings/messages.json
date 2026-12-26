@@ -1,0 +1,180 @@
+{
+  "type": "group",
+  "label": {
+    "en": "Messages",
+    "nl": "Berichten"
+  },
+  "children": [
+    {
+      "id": "justify",
+      "type": "dropdown",
+      "label": {
+        "en": "Horizontal position",
+        "nl": "Horizontale positie"
+      },
+      "value": "center",
+      "values": [
+        {
+          "id": "center",
+          "label": {
+            "en": "Center",
+            "nl": "Midden"
+          }
+        },
+        {
+          "id": "left",
+          "label": {
+            "en": "Left",
+            "nl": "Links"
+          }
+        },
+        {
+          "id": "right",
+          "label": {
+            "en": "Right",
+            "nl": "Rechts"
+          }
+        },
+        {
+          "id": "justified",
+          "label": {
+            "en": "Centered block",
+            "nl": "Gecentreerd blok"
+          }
+        }
+      ],
+      "hint": {
+        "en": "Flow cards can deviate from these choices.",
+        "nl": "Flow-kaarten kunnen van deze keuzes afwijken."
+      }
+    },
+    {
+      "id": "align",
+      "type": "dropdown",
+      "label": {
+        "en": "Vertical position",
+        "nl": "Verticale positie"
+      },
+      "value": "center",
+      "values": [
+        {
+          "id": "center",
+          "label": {
+            "en": "Center",
+            "nl": "Midden"
+          }
+        },
+        {
+          "id": "top",
+          "label": {
+            "en": "Top",
+            "nl": "Boven"
+          }
+        },
+        {
+          "id": "bottom",
+          "label": {
+            "en": "Bottom",
+            "nl": "Onder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "transition",
+      "type": "dropdown",
+      "label": {
+        "en": "Animation",
+        "nl": "Animatie"
+      },
+      "value": "board",
+      "values": [
+        {
+          "id": "board",
+          "label": {
+            "en": "As set in the Vestaboard app",
+            "nl": "Zoals ingesteld in de Vestaboard-app"
+          }
+        },
+        {
+          "id": "classic",
+          "label": {
+            "en": "Classic",
+            "nl": "Klassiek"
+          }
+        },
+        {
+          "id": "wave",
+          "label": {
+            "en": "Wave, left to right",
+            "nl": "Golf, links naar rechts"
+          }
+        },
+        {
+          "id": "drift",
+          "label": {
+            "en": "Drift, right to left",
+            "nl": "Drift, rechts naar links"
+          }
+        },
+        {
+          "id": "curtain",
+          "label": {
+            "en": "Curtain, edges to center",
+            "nl": "Gordijn, randen naar midden"
+          }
+        },
+        {
+          "id": "row",
+          "label": {
+            "en": "Row by row, only local",
+            "nl": "Rij voor rij, alleen lokaal"
+          }
+        },
+        {
+          "id": "diagonal",
+          "label": {
+            "en": "Diagonal, only local",
+            "nl": "Diagonaal, alleen lokaal"
+          }
+        },
+        {
+          "id": "random",
+          "label": {
+            "en": "Random, only local",
+            "nl": "Willekeurig, alleen lokaal"
+          }
+        }
+      ],
+      "hint": {
+        "en": "Local messages without an animation appear all at once. The cloud has no animations for Note Arrays.",
+        "nl": "Lokale berichten zonder animatie verschijnen in één keer. De cloud heeft geen animaties voor Note Arrays."
+      }
+    },
+    {
+      "id": "transition_speed",
+      "type": "dropdown",
+      "label": {
+        "en": "Animation speed",
+        "nl": "Snelheid van de animatie"
+      },
+      "value": "gentle",
+      "values": [
+        {
+          "id": "gentle",
+          "label": {
+            "en": "Gentle",
+            "nl": "Rustig"
+          }
+        },
+        {
+          "id": "fast",
+          "label": {
+            "en": "Fast",
+            "nl": "Snel"
+          }
+        }
+      ]
+    }
+  ]
+}

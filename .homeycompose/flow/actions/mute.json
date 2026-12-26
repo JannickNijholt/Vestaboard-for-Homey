@@ -1,0 +1,60 @@
+{
+  "title": {
+    "en": "Pause messages in the Vestaboard cloud",
+    "nl": "Pauzeer berichten in de Vestaboard-cloud"
+  },
+  "titleFormatted": {
+    "en": "Pause messages in the Vestaboard cloud for [[period]]",
+    "nl": "Pauzeer berichten in de Vestaboard-cloud gedurende [[period]]"
+  },
+  "hint": {
+    "en": "Holds back all apps and services that use the cloud. Local and urgent messages still appear. Needs a connection to the cloud.",
+    "nl": "Houdt alle apps en diensten tegen die de cloud gebruiken. Lokale en dringende berichten verschijnen wel. Vereist een verbinding met de cloud."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "dropdown",
+      "name": "period",
+      "title": {
+        "en": "Period",
+        "nl": "Periode"
+      },
+      "values": [
+        {
+          "id": "half-hour",
+          "title": {
+            "en": "half an hour",
+            "nl": "een half uur"
+          }
+        },
+        {
+          "id": "one-hour",
+          "title": {
+            "en": "an hour",
+            "nl": "een uur"
+          }
+        },
+        {
+          "id": "rest-of-day",
+          "title": {
+            "en": "the rest of the day",
+            "nl": "de rest van de dag"
+          }
+        },
+        {
+          "id": "one-year",
+          "title": {
+            "en": "a year",
+            "nl": "een jaar"
+          }
+        }
+      ],
+      "value": "one-hour"
+    }
+  ]
+}

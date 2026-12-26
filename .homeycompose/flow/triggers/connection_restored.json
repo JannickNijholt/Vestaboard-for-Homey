@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "The connection was restored",
+    "nl": "De verbinding is hersteld"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ]
+}

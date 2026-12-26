@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "A temporary message ended",
+    "nl": "Een tijdelijk bericht is afgelopen"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ]
+}

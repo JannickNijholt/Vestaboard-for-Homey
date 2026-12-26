@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "The connection was lost",
+    "nl": "De verbinding is verbroken"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ]
+}

@@ -3,3 +3,7 @@
 /env.json
 /coverage/
 .DS_Store
+
+# Copied from .homeycompose by the Homey CLI
+/drivers/*/pair/
+/drivers/*/repair/

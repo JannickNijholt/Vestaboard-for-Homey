@@ -1,0 +1,17 @@
+[
+  {
+    "$extends": "connection_array"
+  },
+  {
+    "$extends": "messages"
+  },
+  {
+    "$extends": "board"
+  },
+  {
+    "$extends": "quiet"
+  },
+  {
+    "$extends": "override"
+  }
+]

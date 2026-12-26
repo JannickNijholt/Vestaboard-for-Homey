@@ -1,0 +1,8 @@
+/.github
+/scripts
+/src
+/test
+/README.md
+/eslint.config.js
+/tsconfig.json
+/package-lock.json

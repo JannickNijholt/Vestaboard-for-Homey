@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "End the temporary message",
+    "nl": "Beëindig het tijdelijke bericht"
+  },
+  "hint": {
+    "en": "The board returns to what it showed before.",
+    "nl": "Het bord toont weer wat er eerst stond."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    }
+  ]
+}

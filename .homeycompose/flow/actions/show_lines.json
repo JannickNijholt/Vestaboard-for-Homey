@@ -1,0 +1,145 @@
+{
+  "title": {
+    "en": "Show separate lines",
+    "nl": "Toon losse regels"
+  },
+  "titleFormatted": {
+    "en": "Show [[line1]], [[line2]], [[line3]], [[line4]], [[line5]] and [[line6]], placed [[justify]]",
+    "nl": "Toon [[line1]], [[line2]], [[line3]], [[line4]], [[line5]] en [[line6]], geplaatst [[justify]]"
+  },
+  "hint": {
+    "en": "Every text gets a line of its own, and is cut off when it's too long. A Note has three lines. Use {fill} to put something at the end of a line, as in: Living room{fill}21",
+    "nl": "Elke tekst krijgt een eigen regel, en wordt afgekapt als die te lang is. Een Note heeft drie regels. Gebruik {fill} om iets aan het eind van een regel te zetten, zoals in: Woonkamer{fill}21"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=flagship|note|note-array"
+    },
+    {
+      "type": "text",
+      "name": "line1",
+      "title": {
+        "en": "Line 1",
+        "nl": "Regel 1"
+      },
+      "placeholder": {
+        "en": "Line 1",
+        "nl": "Regel 1"
+      },
+      "required": false
+    },
+    {
+      "type": "text",
+      "name": "line2",
+      "title": {
+        "en": "Line 2",
+        "nl": "Regel 2"
+      },
+      "placeholder": {
+        "en": "Line 2",
+        "nl": "Regel 2"
+      },
+      "required": false
+    },
+    {
+      "type": "text",
+      "name": "line3",
+      "title": {
+        "en": "Line 3",
+        "nl": "Regel 3"
+      },
+      "placeholder": {
+        "en": "Line 3",
+        "nl": "Regel 3"
+      },
+      "required": false
+    },
+    {
+      "type": "text",
+      "name": "line4",
+      "title": {
+        "en": "Line 4",
+        "nl": "Regel 4"
+      },
+      "placeholder": {
+        "en": "Line 4",
+        "nl": "Regel 4"
+      },
+      "required": false
+    },
+    {
+      "type": "text",
+      "name": "line5",
+      "title": {
+        "en": "Line 5",
+        "nl": "Regel 5"
+      },
+      "placeholder": {
+        "en": "Line 5",
+        "nl": "Regel 5"
+      },
+      "required": false
+    },
+    {
+      "type": "text",
+      "name": "line6",
+      "title": {
+        "en": "Line 6",
+        "nl": "Regel 6"
+      },
+      "placeholder": {
+        "en": "Line 6",
+        "nl": "Regel 6"
+      },
+      "required": false
+    },
+    {
+      "type": "dropdown",
+      "name": "justify",
+      "title": {
+        "en": "Horizontal position",
+        "nl": "Horizontale positie"
+      },
+      "values": [
+        {
+          "id": "default",
+          "title": {
+            "en": "As in settings",
+            "nl": "Zoals ingesteld"
+          }
+        },
+        {
+          "id": "center",
+          "title": {
+            "en": "Center",
+            "nl": "Midden"
+          }
+        },
+        {
+          "id": "left",
+          "title": {
+            "en": "Left",
+            "nl": "Links"
+          }
+        },
+        {
+          "id": "right",
+          "title": {
+            "en": "Right",
+            "nl": "Rechts"
+          }
+        },
+        {
+          "id": "justified",
+          "title": {
+            "en": "Centered block",
+            "nl": "Gecentreerd blok"
+          }
+        }
+      ],
+      "value": "default"
+    }
+  ]
+}

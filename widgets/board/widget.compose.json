@@ -1,0 +1,52 @@
+{
+  "name": {
+    "en": "Board",
+    "nl": "Bord"
+  },
+  "devices": {
+    "type": "app",
+    "singular": true
+  },
+  "settings": [
+    {
+      "id": "controls",
+      "type": "checkbox",
+      "title": {
+        "en": "Write messages",
+        "nl": "Berichten schrijven"
+      },
+      "hint": {
+        "en": "Shows a field to put a message on the board.",
+        "nl": "Toont een veld om een bericht op het bord te zetten."
+      },
+      "value": true
+    }
+  ],
+  "height": 200,
+  "api": {
+    "getBoard": {
+      "method": "GET",
+      "path": "/boards/:id"
+    },
+    "showText": {
+      "method": "POST",
+      "path": "/boards/:id/text"
+    },
+    "showDesign": {
+      "method": "POST",
+      "path": "/boards/:id/design"
+    },
+    "clear": {
+      "method": "POST",
+      "path": "/boards/:id/clear"
+    },
+    "endTemporary": {
+      "method": "POST",
+      "path": "/boards/:id/end-temporary"
+    },
+    "getDesigns": {
+      "method": "GET",
+      "path": "/designs"
+    }
+  }
+}

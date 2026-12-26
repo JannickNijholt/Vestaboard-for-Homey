@@ -1,0 +1,2670 @@
+{
+  "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
+  "id": "com.jannicknijholt.vestaboard",
+  "version": "1.0.0",
+  "compatibility": ">=12.3.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "runtime": "nodejs",
+  "name": {
+    "en": "Vestaboard",
+    "nl": "Vestaboard"
+  },
+  "description": {
+    "en": "Bring your home into words",
+    "nl": "Laat je huis van zich spreken"
+  },
+  "category": [
+    "tools"
+  ],
+  "tags": {
+    "en": [
+      "vestaboard",
+      "flagship",
+      "note",
+      "split flap",
+      "message board",
+      "display",
+      "sign"
+    ],
+    "nl": [
+      "vestaboard",
+      "flagship",
+      "note",
+      "klapbord",
+      "berichtenbord",
+      "display",
+      "bord"
+    ]
+  },
+  "brandColor": "#1B1C1E",
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Jannick Nijholt"
+  },
+  "bugs": {
+    "url": "https://github.com/JannickNijholt/Vestabord-for-Homey/issues"
+  },
+  "source": "https://github.com/JannickNijholt/Vestabord-for-Homey",
+  "support": "https://github.com/JannickNijholt/Vestabord-for-Homey/issues",
+  "api": {
+    "getBoards": {
+      "method": "GET",
+      "path": "/boards"
+    },
+    "getBoard": {
+      "method": "GET",
+      "path": "/boards/:id"
+    },
+    "showGrid": {
+      "method": "POST",
+      "path": "/boards/:id/grid"
+    },
+    "getDesigns": {
+      "method": "GET",
+      "path": "/designs"
+    },
+    "saveDesign": {
+      "method": "POST",
+      "path": "/designs"
+    },
+    "deleteDesign": {
+      "method": "DELETE",
+      "path": "/designs/:id"
+    }
+  },
+  "flow": {
+    "triggers": [
+      {
+        "title": {
+          "en": "The connection was lost",
+          "nl": "De verbinding is verbroken"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "id": "connection_lost"
+      },
+      {
+        "title": {
+          "en": "The connection was restored",
+          "nl": "De verbinding is hersteld"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "id": "connection_restored"
+      },
+      {
+        "title": {
+          "en": "The message changed",
+          "nl": "Het bericht is veranderd"
+        },
+        "hint": {
+          "en": "Also when it was sent from elsewhere, such as the Vestaboard app.",
+          "nl": "Ook als het van elders komt, zoals uit de Vestaboard-app."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "tokens": [
+          {
+            "type": "string",
+            "name": "text",
+            "title": {
+              "en": "Message",
+              "nl": "Bericht"
+            },
+            "example": {
+              "en": "DINNER IS READY",
+              "nl": "HET ETEN IS KLAAR"
+            }
+          },
+          {
+            "type": "string",
+            "name": "lines",
+            "title": {
+              "en": "Message with lines",
+              "nl": "Bericht met regels"
+            },
+            "example": {
+              "en": "DINNER\nIS READY",
+              "nl": "HET ETEN\nIS KLAAR"
+            }
+          },
+          {
+            "type": "boolean",
+            "name": "external",
+            "title": {
+              "en": "Sent from elsewhere",
+              "nl": "Van elders verstuurd"
+            },
+            "example": true
+          },
+          {
+            "type": "image",
+            "name": "image",
+            "title": {
+              "en": "Picture of the board",
+              "nl": "Afbeelding van het bord"
+            }
+          }
+        ],
+        "id": "message_changed"
+      },
+      {
+        "title": {
+          "en": "A temporary message ended",
+          "nl": "Een tijdelijk bericht is afgelopen"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "id": "temporary_ended"
+      }
+    ],
+    "conditions": [
+      {
+        "title": {
+          "en": "The message !{{contains|doesn't contain}} a text",
+          "nl": "Het bericht bevat !{{|niet}} een tekst"
+        },
+        "titleFormatted": {
+          "en": "The message !{{contains|doesn't contain}} [[text]]",
+          "nl": "Het bericht bevat !{{|niet}} [[text]]"
+        },
+        "hint": {
+          "en": "Ignores capitals and accents.",
+          "nl": "Let niet op hoofdletters en accenten."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "text",
+            "name": "text",
+            "title": {
+              "en": "Text",
+              "nl": "Tekst"
+            },
+            "placeholder": {
+              "en": "Text",
+              "nl": "Tekst"
+            }
+          }
+        ],
+        "id": "contains"
+      },
+      {
+        "title": {
+          "en": "The board !{{is|isn't}} blank",
+          "nl": "Het bord is !{{|niet}} leeg"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "id": "is_blank"
+      },
+      {
+        "title": {
+          "en": "A temporary message !{{is|isn't}} showing",
+          "nl": "Er staat !{{een|geen}} tijdelijk bericht op"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "id": "is_temporary"
+      }
+    ],
+    "actions": [
+      {
+        "title": {
+          "en": "Clear the board",
+          "nl": "Maak het bord leeg"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "id": "clear"
+      },
+      {
+        "title": {
+          "en": "End the temporary message",
+          "nl": "Beëindig het tijdelijke bericht"
+        },
+        "hint": {
+          "en": "The board returns to what it showed before.",
+          "nl": "Het bord toont weer wat er eerst stond."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "id": "end_temporary"
+      },
+      {
+        "title": {
+          "en": "Fill the board with a color",
+          "nl": "Vul het bord met een kleur"
+        },
+        "titleFormatted": {
+          "en": "Fill the board with [[color]]",
+          "nl": "Vul het bord met [[color]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "dropdown",
+            "name": "color",
+            "title": {
+              "en": "Color",
+              "nl": "Kleur"
+            },
+            "values": [
+              {
+                "id": "red",
+                "title": {
+                  "en": "Red",
+                  "nl": "Rood"
+                }
+              },
+              {
+                "id": "orange",
+                "title": {
+                  "en": "Orange",
+                  "nl": "Oranje"
+                }
+              },
+              {
+                "id": "yellow",
+                "title": {
+                  "en": "Yellow",
+                  "nl": "Geel"
+                }
+              },
+              {
+                "id": "green",
+                "title": {
+                  "en": "Green",
+                  "nl": "Groen"
+                }
+              },
+              {
+                "id": "blue",
+                "title": {
+                  "en": "Blue",
+                  "nl": "Blauw"
+                }
+              },
+              {
+                "id": "violet",
+                "title": {
+                  "en": "Violet",
+                  "nl": "Paars"
+                }
+              },
+              {
+                "id": "white",
+                "title": {
+                  "en": "White",
+                  "nl": "Wit"
+                }
+              },
+              {
+                "id": "black",
+                "title": {
+                  "en": "Black",
+                  "nl": "Zwart"
+                }
+              }
+            ],
+            "value": "red"
+          }
+        ],
+        "id": "fill"
+      },
+      {
+        "title": {
+          "en": "Pause messages in the Vestaboard cloud",
+          "nl": "Pauzeer berichten in de Vestaboard-cloud"
+        },
+        "titleFormatted": {
+          "en": "Pause messages in the Vestaboard cloud for [[period]]",
+          "nl": "Pauzeer berichten in de Vestaboard-cloud gedurende [[period]]"
+        },
+        "hint": {
+          "en": "Holds back all apps and services that use the cloud. Local and urgent messages still appear. Needs a connection to the cloud.",
+          "nl": "Houdt alle apps en diensten tegen die de cloud gebruiken. Lokale en dringende berichten verschijnen wel. Vereist een verbinding met de cloud."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "dropdown",
+            "name": "period",
+            "title": {
+              "en": "Period",
+              "nl": "Periode"
+            },
+            "values": [
+              {
+                "id": "half-hour",
+                "title": {
+                  "en": "half an hour",
+                  "nl": "een half uur"
+                }
+              },
+              {
+                "id": "one-hour",
+                "title": {
+                  "en": "an hour",
+                  "nl": "een uur"
+                }
+              },
+              {
+                "id": "rest-of-day",
+                "title": {
+                  "en": "the rest of the day",
+                  "nl": "de rest van de dag"
+                }
+              },
+              {
+                "id": "one-year",
+                "title": {
+                  "en": "a year",
+                  "nl": "een jaar"
+                }
+              }
+            ],
+            "value": "one-hour"
+          }
+        ],
+        "id": "mute"
+      },
+      {
+        "title": {
+          "en": "Save the board as a design",
+          "nl": "Bewaar het bord als ontwerp"
+        },
+        "titleFormatted": {
+          "en": "Save the board as design [[name]]",
+          "nl": "Bewaar het bord als ontwerp [[name]]"
+        },
+        "hint": {
+          "en": "Replaces a design with the same name.",
+          "nl": "Vervangt een ontwerp met dezelfde naam."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "text",
+            "name": "name",
+            "title": {
+              "en": "Name",
+              "nl": "Naam"
+            },
+            "placeholder": {
+              "en": "Name",
+              "nl": "Naam"
+            }
+          }
+        ],
+        "id": "save_design"
+      },
+      {
+        "title": {
+          "en": "Show VBML or character codes",
+          "nl": "Toon VBML of tekencodes"
+        },
+        "titleFormatted": {
+          "en": "Show code [[code]]",
+          "nl": "Toon code [[code]]"
+        },
+        "hint": {
+          "en": "For advanced users: VBML as JSON, or rows of character codes that cover the whole board.",
+          "nl": "Voor gevorderden: VBML als JSON, of rijen met tekencodes voor het hele bord."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "text",
+            "name": "code",
+            "title": {
+              "en": "Code",
+              "nl": "Code"
+            },
+            "placeholder": {
+              "en": "{\"components\": [{\"template\": \"Hello\"}]}",
+              "nl": "{\"components\": [{\"template\": \"Hallo\"}]}"
+            }
+          }
+        ],
+        "id": "show_code"
+      },
+      {
+        "title": {
+          "en": "Show a design",
+          "nl": "Toon een ontwerp"
+        },
+        "titleFormatted": {
+          "en": "Show design [[design]]",
+          "nl": "Toon ontwerp [[design]]"
+        },
+        "hint": {
+          "en": "Make your own designs in the settings of this app.",
+          "nl": "Maak je eigen ontwerpen in de instellingen van deze app."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "autocomplete",
+            "name": "design",
+            "title": {
+              "en": "Design",
+              "nl": "Ontwerp"
+            },
+            "placeholder": {
+              "en": "Choose a design",
+              "nl": "Kies een ontwerp"
+            }
+          }
+        ],
+        "id": "show_design"
+      },
+      {
+        "title": {
+          "en": "Show a design temporarily",
+          "nl": "Toon tijdelijk een ontwerp"
+        },
+        "titleFormatted": {
+          "en": "Show design [[design]] for [[amount]] [[unit]]",
+          "nl": "Toon ontwerp [[design]] gedurende [[amount]] [[unit]]"
+        },
+        "hint": {
+          "en": "Afterwards the board returns to what it showed before.",
+          "nl": "Daarna toont het bord weer wat er eerst stond."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "autocomplete",
+            "name": "design",
+            "title": {
+              "en": "Design",
+              "nl": "Ontwerp"
+            },
+            "placeholder": {
+              "en": "Choose a design",
+              "nl": "Kies een ontwerp"
+            }
+          },
+          {
+            "type": "number",
+            "name": "amount",
+            "title": {
+              "en": "Duration",
+              "nl": "Duur"
+            },
+            "min": 1,
+            "max": 100000,
+            "step": 1,
+            "value": 5
+          },
+          {
+            "type": "dropdown",
+            "name": "unit",
+            "title": {
+              "en": "Unit",
+              "nl": "Eenheid"
+            },
+            "values": [
+              {
+                "id": "seconds",
+                "title": {
+                  "en": "seconds",
+                  "nl": "seconden"
+                }
+              },
+              {
+                "id": "minutes",
+                "title": {
+                  "en": "minutes",
+                  "nl": "minuten"
+                }
+              },
+              {
+                "id": "hours",
+                "title": {
+                  "en": "hours",
+                  "nl": "uren"
+                }
+              }
+            ],
+            "value": "minutes"
+          }
+        ],
+        "id": "show_design_temporary"
+      },
+      {
+        "title": {
+          "en": "Show separate lines",
+          "nl": "Toon losse regels"
+        },
+        "titleFormatted": {
+          "en": "Show [[line1]], [[line2]], [[line3]], [[line4]], [[line5]] and [[line6]], placed [[justify]]",
+          "nl": "Toon [[line1]], [[line2]], [[line3]], [[line4]], [[line5]] en [[line6]], geplaatst [[justify]]"
+        },
+        "hint": {
+          "en": "Every text gets a line of its own, and is cut off when it's too long. A Note has three lines. Use {fill} to put something at the end of a line, as in: Living room{fill}21",
+          "nl": "Elke tekst krijgt een eigen regel, en wordt afgekapt als die te lang is. Een Note heeft drie regels. Gebruik {fill} om iets aan het eind van een regel te zetten, zoals in: Woonkamer{fill}21"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "text",
+            "name": "line1",
+            "title": {
+              "en": "Line 1",
+              "nl": "Regel 1"
+            },
+            "placeholder": {
+              "en": "Line 1",
+              "nl": "Regel 1"
+            },
+            "required": false
+          },
+          {
+            "type": "text",
+            "name": "line2",
+            "title": {
+              "en": "Line 2",
+              "nl": "Regel 2"
+            },
+            "placeholder": {
+              "en": "Line 2",
+              "nl": "Regel 2"
+            },
+            "required": false
+          },
+          {
+            "type": "text",
+            "name": "line3",
+            "title": {
+              "en": "Line 3",
+              "nl": "Regel 3"
+            },
+            "placeholder": {
+              "en": "Line 3",
+              "nl": "Regel 3"
+            },
+            "required": false
+          },
+          {
+            "type": "text",
+            "name": "line4",
+            "title": {
+              "en": "Line 4",
+              "nl": "Regel 4"
+            },
+            "placeholder": {
+              "en": "Line 4",
+              "nl": "Regel 4"
+            },
+            "required": false
+          },
+          {
+            "type": "text",
+            "name": "line5",
+            "title": {
+              "en": "Line 5",
+              "nl": "Regel 5"
+            },
+            "placeholder": {
+              "en": "Line 5",
+              "nl": "Regel 5"
+            },
+            "required": false
+          },
+          {
+            "type": "text",
+            "name": "line6",
+            "title": {
+              "en": "Line 6",
+              "nl": "Regel 6"
+            },
+            "placeholder": {
+              "en": "Line 6",
+              "nl": "Regel 6"
+            },
+            "required": false
+          },
+          {
+            "type": "dropdown",
+            "name": "justify",
+            "title": {
+              "en": "Horizontal position",
+              "nl": "Horizontale positie"
+            },
+            "values": [
+              {
+                "id": "default",
+                "title": {
+                  "en": "As in settings",
+                  "nl": "Zoals ingesteld"
+                }
+              },
+              {
+                "id": "center",
+                "title": {
+                  "en": "Center",
+                  "nl": "Midden"
+                }
+              },
+              {
+                "id": "left",
+                "title": {
+                  "en": "Left",
+                  "nl": "Links"
+                }
+              },
+              {
+                "id": "right",
+                "title": {
+                  "en": "Right",
+                  "nl": "Rechts"
+                }
+              },
+              {
+                "id": "justified",
+                "title": {
+                  "en": "Centered block",
+                  "nl": "Gecentreerd blok"
+                }
+              }
+            ],
+            "value": "default"
+          }
+        ],
+        "id": "show_lines"
+      },
+      {
+        "title": {
+          "en": "Show a message",
+          "nl": "Toon een bericht"
+        },
+        "titleFormatted": {
+          "en": "Show [[text]]",
+          "nl": "Toon [[text]]"
+        },
+        "hint": {
+          "en": "Use | to start a new line, and codes such as {red} or {green} for colors. {fill} spreads the text over the line. Long texts wrap by themselves.",
+          "nl": "Gebruik | voor een nieuwe regel, en codes als {rood} of {groen} voor kleuren. {fill} verdeelt de tekst over de regel. Lange teksten lopen vanzelf door."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "text",
+            "name": "text",
+            "title": {
+              "en": "Message",
+              "nl": "Bericht"
+            },
+            "placeholder": {
+              "en": "Dinner is ready",
+              "nl": "Het eten is klaar"
+            }
+          }
+        ],
+        "id": "show_text"
+      },
+      {
+        "title": {
+          "en": "Show a message on all boards",
+          "nl": "Toon een bericht op alle borden"
+        },
+        "titleFormatted": {
+          "en": "Show [[text]] on all boards",
+          "nl": "Toon [[text]] op alle borden"
+        },
+        "args": [
+          {
+            "type": "text",
+            "name": "text",
+            "title": {
+              "en": "Message",
+              "nl": "Bericht"
+            },
+            "placeholder": {
+              "en": "Dinner is ready",
+              "nl": "Het eten is klaar"
+            }
+          }
+        ],
+        "id": "show_text_everywhere"
+      },
+      {
+        "title": {
+          "en": "Show a message with a layout",
+          "nl": "Toon een bericht met opmaak"
+        },
+        "titleFormatted": {
+          "en": "Show [[text]], placed [[justify]] and [[align]], with animation [[transition]] and speed [[speed]]",
+          "nl": "Toon [[text]], geplaatst [[justify]] en [[align]], met animatie [[transition]] en snelheid [[speed]]"
+        },
+        "hint": {
+          "en": "Use | to start a new line, and codes such as {red} or {green} for colors. {fill} spreads the text over the line. Long texts wrap by themselves.",
+          "nl": "Gebruik | voor een nieuwe regel, en codes als {rood} of {groen} voor kleuren. {fill} verdeelt de tekst over de regel. Lange teksten lopen vanzelf door."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "text",
+            "name": "text",
+            "title": {
+              "en": "Message",
+              "nl": "Bericht"
+            },
+            "placeholder": {
+              "en": "Dinner is ready",
+              "nl": "Het eten is klaar"
+            }
+          },
+          {
+            "type": "dropdown",
+            "name": "justify",
+            "title": {
+              "en": "Horizontal position",
+              "nl": "Horizontale positie"
+            },
+            "values": [
+              {
+                "id": "default",
+                "title": {
+                  "en": "As in settings",
+                  "nl": "Zoals ingesteld"
+                }
+              },
+              {
+                "id": "center",
+                "title": {
+                  "en": "Center",
+                  "nl": "Midden"
+                }
+              },
+              {
+                "id": "left",
+                "title": {
+                  "en": "Left",
+                  "nl": "Links"
+                }
+              },
+              {
+                "id": "right",
+                "title": {
+                  "en": "Right",
+                  "nl": "Rechts"
+                }
+              },
+              {
+                "id": "justified",
+                "title": {
+                  "en": "Centered block",
+                  "nl": "Gecentreerd blok"
+                }
+              }
+            ],
+            "value": "default"
+          },
+          {
+            "type": "dropdown",
+            "name": "align",
+            "title": {
+              "en": "Vertical position",
+              "nl": "Verticale positie"
+            },
+            "values": [
+              {
+                "id": "default",
+                "title": {
+                  "en": "As in settings",
+                  "nl": "Zoals ingesteld"
+                }
+              },
+              {
+                "id": "center",
+                "title": {
+                  "en": "Center",
+                  "nl": "Midden"
+                }
+              },
+              {
+                "id": "top",
+                "title": {
+                  "en": "Top",
+                  "nl": "Boven"
+                }
+              },
+              {
+                "id": "bottom",
+                "title": {
+                  "en": "Bottom",
+                  "nl": "Onder"
+                }
+              }
+            ],
+            "value": "default"
+          },
+          {
+            "type": "dropdown",
+            "name": "transition",
+            "title": {
+              "en": "Animation",
+              "nl": "Animatie"
+            },
+            "values": [
+              {
+                "id": "default",
+                "title": {
+                  "en": "As in settings",
+                  "nl": "Zoals ingesteld"
+                }
+              },
+              {
+                "id": "classic",
+                "title": {
+                  "en": "Classic",
+                  "nl": "Klassiek"
+                }
+              },
+              {
+                "id": "wave",
+                "title": {
+                  "en": "Wave, left to right",
+                  "nl": "Golf, links naar rechts"
+                }
+              },
+              {
+                "id": "drift",
+                "title": {
+                  "en": "Drift, right to left",
+                  "nl": "Drift, rechts naar links"
+                }
+              },
+              {
+                "id": "curtain",
+                "title": {
+                  "en": "Curtain, edges to center",
+                  "nl": "Gordijn, randen naar midden"
+                }
+              },
+              {
+                "id": "row",
+                "title": {
+                  "en": "Row by row, only local",
+                  "nl": "Rij voor rij, alleen lokaal"
+                }
+              },
+              {
+                "id": "diagonal",
+                "title": {
+                  "en": "Diagonal, only local",
+                  "nl": "Diagonaal, alleen lokaal"
+                }
+              },
+              {
+                "id": "random",
+                "title": {
+                  "en": "Random, only local",
+                  "nl": "Willekeurig, alleen lokaal"
+                }
+              }
+            ],
+            "value": "default"
+          },
+          {
+            "type": "dropdown",
+            "name": "speed",
+            "title": {
+              "en": "Speed",
+              "nl": "Snelheid"
+            },
+            "values": [
+              {
+                "id": "default",
+                "title": {
+                  "en": "As in settings",
+                  "nl": "Zoals ingesteld"
+                }
+              },
+              {
+                "id": "gentle",
+                "title": {
+                  "en": "Gentle",
+                  "nl": "Rustig"
+                }
+              },
+              {
+                "id": "fast",
+                "title": {
+                  "en": "Fast",
+                  "nl": "Snel"
+                }
+              }
+            ],
+            "value": "default"
+          }
+        ],
+        "id": "show_text_layout"
+      },
+      {
+        "title": {
+          "en": "Show a temporary message",
+          "nl": "Toon een tijdelijk bericht"
+        },
+        "titleFormatted": {
+          "en": "Show [[text]] for [[amount]] [[unit]]",
+          "nl": "Toon [[text]] gedurende [[amount]] [[unit]]"
+        },
+        "hint": {
+          "en": "Afterwards the board returns to what it showed before. Other messages wait until then.",
+          "nl": "Daarna toont het bord weer wat er eerst stond. Andere berichten wachten tot dat moment."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "text",
+            "name": "text",
+            "title": {
+              "en": "Message",
+              "nl": "Bericht"
+            },
+            "placeholder": {
+              "en": "Dinner is ready",
+              "nl": "Het eten is klaar"
+            }
+          },
+          {
+            "type": "number",
+            "name": "amount",
+            "title": {
+              "en": "Duration",
+              "nl": "Duur"
+            },
+            "min": 1,
+            "max": 100000,
+            "step": 1,
+            "value": 5
+          },
+          {
+            "type": "dropdown",
+            "name": "unit",
+            "title": {
+              "en": "Unit",
+              "nl": "Eenheid"
+            },
+            "values": [
+              {
+                "id": "seconds",
+                "title": {
+                  "en": "seconds",
+                  "nl": "seconden"
+                }
+              },
+              {
+                "id": "minutes",
+                "title": {
+                  "en": "minutes",
+                  "nl": "minuten"
+                }
+              },
+              {
+                "id": "hours",
+                "title": {
+                  "en": "hours",
+                  "nl": "uren"
+                }
+              }
+            ],
+            "value": "minutes"
+          }
+        ],
+        "id": "show_text_temporary"
+      },
+      {
+        "title": {
+          "en": "Show an urgent message",
+          "nl": "Toon een dringend bericht"
+        },
+        "titleFormatted": {
+          "en": "Show [[text]] right away for [[amount]] [[unit]]",
+          "nl": "Toon [[text]] direct gedurende [[amount]] [[unit]]"
+        },
+        "hint": {
+          "en": "Also appears during quiet hours, and when the board is paused in the Vestaboard app.",
+          "nl": "Verschijnt ook tijdens stille uren, en als het bord in de Vestaboard-app is gepauzeerd."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          },
+          {
+            "type": "text",
+            "name": "text",
+            "title": {
+              "en": "Message",
+              "nl": "Bericht"
+            },
+            "placeholder": {
+              "en": "Dinner is ready",
+              "nl": "Het eten is klaar"
+            }
+          },
+          {
+            "type": "number",
+            "name": "amount",
+            "title": {
+              "en": "Duration",
+              "nl": "Duur"
+            },
+            "min": 1,
+            "max": 100000,
+            "step": 1,
+            "value": 5
+          },
+          {
+            "type": "dropdown",
+            "name": "unit",
+            "title": {
+              "en": "Unit",
+              "nl": "Eenheid"
+            },
+            "values": [
+              {
+                "id": "seconds",
+                "title": {
+                  "en": "seconds",
+                  "nl": "seconden"
+                }
+              },
+              {
+                "id": "minutes",
+                "title": {
+                  "en": "minutes",
+                  "nl": "minuten"
+                }
+              },
+              {
+                "id": "hours",
+                "title": {
+                  "en": "hours",
+                  "nl": "uren"
+                }
+              }
+            ],
+            "value": "minutes"
+          }
+        ],
+        "id": "show_text_urgent"
+      },
+      {
+        "title": {
+          "en": "Resume messages in the Vestaboard cloud",
+          "nl": "Hervat berichten in de Vestaboard-cloud"
+        },
+        "hint": {
+          "en": "Needs a connection to the cloud.",
+          "nl": "Vereist een verbinding met de cloud."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=flagship|note|note-array"
+          }
+        ],
+        "id": "unmute"
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "name": {
+        "en": "Flagship",
+        "nl": "Flagship"
+      },
+      "class": "other",
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan",
+        "cloud"
+      ],
+      "capabilities": [
+        "vestaboard_message",
+        "button.clear",
+        "button.refresh"
+      ],
+      "capabilitiesOptions": {
+        "button.clear": {
+          "title": {
+            "en": "Clear the board",
+            "nl": "Bord leegmaken"
+          }
+        },
+        "button.refresh": {
+          "maintenanceAction": true,
+          "title": {
+            "en": "Check the board",
+            "nl": "Bord controleren"
+          },
+          "desc": {
+            "en": "Read what the board shows right now.",
+            "nl": "Lees wat er nu op het bord staat."
+          }
+        }
+      },
+      "images": {
+        "small": "/drivers/flagship/assets/images/small.png",
+        "large": "/drivers/flagship/assets/images/large.png",
+        "xlarge": "/drivers/flagship/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "repair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "id": "flagship",
+      "settings": [
+        {
+          "id": "connection",
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "connection",
+              "type": "dropdown",
+              "label": {
+                "en": "Preferred connection",
+                "nl": "Voorkeursverbinding"
+              },
+              "value": "local",
+              "values": [
+                {
+                  "id": "local",
+                  "label": {
+                    "en": "Local network",
+                    "nl": "Lokaal netwerk"
+                  }
+                },
+                {
+                  "id": "cloud",
+                  "label": {
+                    "en": "Vestaboard cloud",
+                    "nl": "Vestaboard-cloud"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Choose Repair in the menu of this device to add a connection or to change a key.",
+                "nl": "Kies Repareren in het menu van dit apparaat om een verbinding toe te voegen of een sleutel te wijzigen."
+              }
+            },
+            {
+              "id": "fallback",
+              "type": "checkbox",
+              "label": {
+                "en": "Use the other connection as backup",
+                "nl": "Andere verbinding als reserve gebruiken"
+              },
+              "value": true,
+              "hint": {
+                "en": "Only when both connections have been set up.",
+                "nl": "Alleen als beide verbindingen zijn ingesteld."
+              }
+            },
+            {
+              "id": "address",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Updates itself when the board gets another address. Empty without a local connection.",
+                "nl": "Past zich aan als het bord een ander adres krijgt. Leeg zonder lokale verbinding."
+              }
+            },
+            {
+              "id": "cloud_status",
+              "type": "label",
+              "label": {
+                "en": "Vestaboard cloud",
+                "nl": "Vestaboard-cloud"
+              },
+              "value": "-"
+            },
+            {
+              "id": "poll_interval_local",
+              "type": "number",
+              "label": {
+                "en": "Check the board every, local",
+                "nl": "Bord controleren, lokaal"
+              },
+              "value": 15,
+              "min": 5,
+              "max": 3600,
+              "step": 1,
+              "units": {
+                "en": "seconds",
+                "nl": "seconden"
+              }
+            },
+            {
+              "id": "poll_interval_cloud",
+              "type": "number",
+              "label": {
+                "en": "Check the board every, cloud",
+                "nl": "Bord controleren, cloud"
+              },
+              "value": 60,
+              "min": 15,
+              "max": 3600,
+              "step": 1,
+              "units": {
+                "en": "seconds",
+                "nl": "seconden"
+              },
+              "hint": {
+                "en": "Notices messages sent from elsewhere, such as the Vestaboard app.",
+                "nl": "Merkt berichten op die van elders komen, zoals uit de Vestaboard-app."
+              }
+            }
+          ]
+        },
+        {
+          "id": "messages",
+          "type": "group",
+          "label": {
+            "en": "Messages",
+            "nl": "Berichten"
+          },
+          "children": [
+            {
+              "id": "justify",
+              "type": "dropdown",
+              "label": {
+                "en": "Horizontal position",
+                "nl": "Horizontale positie"
+              },
+              "value": "center",
+              "values": [
+                {
+                  "id": "center",
+                  "label": {
+                    "en": "Center",
+                    "nl": "Midden"
+                  }
+                },
+                {
+                  "id": "left",
+                  "label": {
+                    "en": "Left",
+                    "nl": "Links"
+                  }
+                },
+                {
+                  "id": "right",
+                  "label": {
+                    "en": "Right",
+                    "nl": "Rechts"
+                  }
+                },
+                {
+                  "id": "justified",
+                  "label": {
+                    "en": "Centered block",
+                    "nl": "Gecentreerd blok"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Flow cards can deviate from these choices.",
+                "nl": "Flow-kaarten kunnen van deze keuzes afwijken."
+              }
+            },
+            {
+              "id": "align",
+              "type": "dropdown",
+              "label": {
+                "en": "Vertical position",
+                "nl": "Verticale positie"
+              },
+              "value": "center",
+              "values": [
+                {
+                  "id": "center",
+                  "label": {
+                    "en": "Center",
+                    "nl": "Midden"
+                  }
+                },
+                {
+                  "id": "top",
+                  "label": {
+                    "en": "Top",
+                    "nl": "Boven"
+                  }
+                },
+                {
+                  "id": "bottom",
+                  "label": {
+                    "en": "Bottom",
+                    "nl": "Onder"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "transition",
+              "type": "dropdown",
+              "label": {
+                "en": "Animation",
+                "nl": "Animatie"
+              },
+              "value": "board",
+              "values": [
+                {
+                  "id": "board",
+                  "label": {
+                    "en": "As set in the Vestaboard app",
+                    "nl": "Zoals ingesteld in de Vestaboard-app"
+                  }
+                },
+                {
+                  "id": "classic",
+                  "label": {
+                    "en": "Classic",
+                    "nl": "Klassiek"
+                  }
+                },
+                {
+                  "id": "wave",
+                  "label": {
+                    "en": "Wave, left to right",
+                    "nl": "Golf, links naar rechts"
+                  }
+                },
+                {
+                  "id": "drift",
+                  "label": {
+                    "en": "Drift, right to left",
+                    "nl": "Drift, rechts naar links"
+                  }
+                },
+                {
+                  "id": "curtain",
+                  "label": {
+                    "en": "Curtain, edges to center",
+                    "nl": "Gordijn, randen naar midden"
+                  }
+                },
+                {
+                  "id": "row",
+                  "label": {
+                    "en": "Row by row, only local",
+                    "nl": "Rij voor rij, alleen lokaal"
+                  }
+                },
+                {
+                  "id": "diagonal",
+                  "label": {
+                    "en": "Diagonal, only local",
+                    "nl": "Diagonaal, alleen lokaal"
+                  }
+                },
+                {
+                  "id": "random",
+                  "label": {
+                    "en": "Random, only local",
+                    "nl": "Willekeurig, alleen lokaal"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Local messages without an animation appear all at once. The cloud has no animations for Note Arrays.",
+                "nl": "Lokale berichten zonder animatie verschijnen in één keer. De cloud heeft geen animaties voor Note Arrays."
+              }
+            },
+            {
+              "id": "transition_speed",
+              "type": "dropdown",
+              "label": {
+                "en": "Animation speed",
+                "nl": "Snelheid van de animatie"
+              },
+              "value": "gentle",
+              "values": [
+                {
+                  "id": "gentle",
+                  "label": {
+                    "en": "Gentle",
+                    "nl": "Rustig"
+                  }
+                },
+                {
+                  "id": "fast",
+                  "label": {
+                    "en": "Fast",
+                    "nl": "Snel"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "board_flagship",
+          "type": "group",
+          "label": {
+            "en": "Board",
+            "nl": "Bord"
+          },
+          "children": [
+            {
+              "id": "board_color",
+              "type": "dropdown",
+              "label": {
+                "en": "Color of the board",
+                "nl": "Kleur van het bord"
+              },
+              "value": "black",
+              "values": [
+                {
+                  "id": "black",
+                  "label": {
+                    "en": "Black",
+                    "nl": "Zwart"
+                  }
+                },
+                {
+                  "id": "white",
+                  "label": {
+                    "en": "White",
+                    "nl": "Wit"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Needed to show black and white as intended.",
+                "nl": "Nodig om zwart en wit goed weer te geven."
+              }
+            },
+            {
+              "id": "special_flap",
+              "type": "dropdown",
+              "label": {
+                "en": "Special character",
+                "nl": "Speciaal teken"
+              },
+              "value": "degree",
+              "values": [
+                {
+                  "id": "degree",
+                  "label": {
+                    "en": "Degree sign",
+                    "nl": "Gradenteken"
+                  }
+                },
+                {
+                  "id": "heart",
+                  "label": {
+                    "en": "Heart",
+                    "nl": "Hart"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Newer Flagships have a heart instead of a degree sign.",
+                "nl": "Nieuwere Flagships hebben een hart in plaats van een gradenteken."
+              }
+            }
+          ]
+        },
+        {
+          "id": "quiet",
+          "type": "group",
+          "label": {
+            "en": "Quiet hours",
+            "nl": "Stille uren"
+          },
+          "children": [
+            {
+              "id": "quiet_enabled",
+              "type": "checkbox",
+              "label": {
+                "en": "Keep the board still",
+                "nl": "Het bord stil houden"
+              },
+              "value": false,
+              "hint": {
+                "en": "The last message follows afterwards. Temporary messages are skipped, and urgent ones always appear.",
+                "nl": "Het laatste bericht volgt na afloop. Tijdelijke berichten vervallen, dringende verschijnen altijd."
+              }
+            },
+            {
+              "id": "quiet_start",
+              "type": "text",
+              "label": {
+                "en": "From",
+                "nl": "Van"
+              },
+              "value": "22:00"
+            },
+            {
+              "id": "quiet_end",
+              "type": "text",
+              "label": {
+                "en": "Until",
+                "nl": "Tot"
+              },
+              "value": "07:00"
+            }
+          ]
+        },
+        {
+          "id": "override",
+          "type": "group",
+          "label": {
+            "en": "Settings in the Vestaboard app",
+            "nl": "Instellingen in de Vestaboard-app"
+          },
+          "children": [
+            {
+              "id": "override_vestaboard",
+              "type": "checkbox",
+              "label": {
+                "en": "Ignore quiet hours and pauses",
+                "nl": "Stille uren en pauzes negeren"
+              },
+              "value": false,
+              "hint": {
+                "en": "Concerns messages through the cloud. Local messages always ignore them, and so do urgent ones.",
+                "nl": "Geldt voor berichten via de cloud. Lokale en dringende berichten negeren ze altijd."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "en": "Note",
+        "nl": "Note"
+      },
+      "class": "other",
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan",
+        "cloud"
+      ],
+      "capabilities": [
+        "vestaboard_message",
+        "button.clear",
+        "button.refresh"
+      ],
+      "capabilitiesOptions": {
+        "button.clear": {
+          "title": {
+            "en": "Clear the board",
+            "nl": "Bord leegmaken"
+          }
+        },
+        "button.refresh": {
+          "maintenanceAction": true,
+          "title": {
+            "en": "Check the board",
+            "nl": "Bord controleren"
+          },
+          "desc": {
+            "en": "Read what the board shows right now.",
+            "nl": "Lees wat er nu op het bord staat."
+          }
+        }
+      },
+      "images": {
+        "small": "/drivers/note/assets/images/small.png",
+        "large": "/drivers/note/assets/images/large.png",
+        "xlarge": "/drivers/note/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "repair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "id": "note",
+      "settings": [
+        {
+          "id": "connection",
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "connection",
+              "type": "dropdown",
+              "label": {
+                "en": "Preferred connection",
+                "nl": "Voorkeursverbinding"
+              },
+              "value": "local",
+              "values": [
+                {
+                  "id": "local",
+                  "label": {
+                    "en": "Local network",
+                    "nl": "Lokaal netwerk"
+                  }
+                },
+                {
+                  "id": "cloud",
+                  "label": {
+                    "en": "Vestaboard cloud",
+                    "nl": "Vestaboard-cloud"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Choose Repair in the menu of this device to add a connection or to change a key.",
+                "nl": "Kies Repareren in het menu van dit apparaat om een verbinding toe te voegen of een sleutel te wijzigen."
+              }
+            },
+            {
+              "id": "fallback",
+              "type": "checkbox",
+              "label": {
+                "en": "Use the other connection as backup",
+                "nl": "Andere verbinding als reserve gebruiken"
+              },
+              "value": true,
+              "hint": {
+                "en": "Only when both connections have been set up.",
+                "nl": "Alleen als beide verbindingen zijn ingesteld."
+              }
+            },
+            {
+              "id": "address",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Updates itself when the board gets another address. Empty without a local connection.",
+                "nl": "Past zich aan als het bord een ander adres krijgt. Leeg zonder lokale verbinding."
+              }
+            },
+            {
+              "id": "cloud_status",
+              "type": "label",
+              "label": {
+                "en": "Vestaboard cloud",
+                "nl": "Vestaboard-cloud"
+              },
+              "value": "-"
+            },
+            {
+              "id": "poll_interval_local",
+              "type": "number",
+              "label": {
+                "en": "Check the board every, local",
+                "nl": "Bord controleren, lokaal"
+              },
+              "value": 15,
+              "min": 5,
+              "max": 3600,
+              "step": 1,
+              "units": {
+                "en": "seconds",
+                "nl": "seconden"
+              }
+            },
+            {
+              "id": "poll_interval_cloud",
+              "type": "number",
+              "label": {
+                "en": "Check the board every, cloud",
+                "nl": "Bord controleren, cloud"
+              },
+              "value": 60,
+              "min": 15,
+              "max": 3600,
+              "step": 1,
+              "units": {
+                "en": "seconds",
+                "nl": "seconden"
+              },
+              "hint": {
+                "en": "Notices messages sent from elsewhere, such as the Vestaboard app.",
+                "nl": "Merkt berichten op die van elders komen, zoals uit de Vestaboard-app."
+              }
+            }
+          ]
+        },
+        {
+          "id": "messages",
+          "type": "group",
+          "label": {
+            "en": "Messages",
+            "nl": "Berichten"
+          },
+          "children": [
+            {
+              "id": "justify",
+              "type": "dropdown",
+              "label": {
+                "en": "Horizontal position",
+                "nl": "Horizontale positie"
+              },
+              "value": "center",
+              "values": [
+                {
+                  "id": "center",
+                  "label": {
+                    "en": "Center",
+                    "nl": "Midden"
+                  }
+                },
+                {
+                  "id": "left",
+                  "label": {
+                    "en": "Left",
+                    "nl": "Links"
+                  }
+                },
+                {
+                  "id": "right",
+                  "label": {
+                    "en": "Right",
+                    "nl": "Rechts"
+                  }
+                },
+                {
+                  "id": "justified",
+                  "label": {
+                    "en": "Centered block",
+                    "nl": "Gecentreerd blok"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Flow cards can deviate from these choices.",
+                "nl": "Flow-kaarten kunnen van deze keuzes afwijken."
+              }
+            },
+            {
+              "id": "align",
+              "type": "dropdown",
+              "label": {
+                "en": "Vertical position",
+                "nl": "Verticale positie"
+              },
+              "value": "center",
+              "values": [
+                {
+                  "id": "center",
+                  "label": {
+                    "en": "Center",
+                    "nl": "Midden"
+                  }
+                },
+                {
+                  "id": "top",
+                  "label": {
+                    "en": "Top",
+                    "nl": "Boven"
+                  }
+                },
+                {
+                  "id": "bottom",
+                  "label": {
+                    "en": "Bottom",
+                    "nl": "Onder"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "transition",
+              "type": "dropdown",
+              "label": {
+                "en": "Animation",
+                "nl": "Animatie"
+              },
+              "value": "board",
+              "values": [
+                {
+                  "id": "board",
+                  "label": {
+                    "en": "As set in the Vestaboard app",
+                    "nl": "Zoals ingesteld in de Vestaboard-app"
+                  }
+                },
+                {
+                  "id": "classic",
+                  "label": {
+                    "en": "Classic",
+                    "nl": "Klassiek"
+                  }
+                },
+                {
+                  "id": "wave",
+                  "label": {
+                    "en": "Wave, left to right",
+                    "nl": "Golf, links naar rechts"
+                  }
+                },
+                {
+                  "id": "drift",
+                  "label": {
+                    "en": "Drift, right to left",
+                    "nl": "Drift, rechts naar links"
+                  }
+                },
+                {
+                  "id": "curtain",
+                  "label": {
+                    "en": "Curtain, edges to center",
+                    "nl": "Gordijn, randen naar midden"
+                  }
+                },
+                {
+                  "id": "row",
+                  "label": {
+                    "en": "Row by row, only local",
+                    "nl": "Rij voor rij, alleen lokaal"
+                  }
+                },
+                {
+                  "id": "diagonal",
+                  "label": {
+                    "en": "Diagonal, only local",
+                    "nl": "Diagonaal, alleen lokaal"
+                  }
+                },
+                {
+                  "id": "random",
+                  "label": {
+                    "en": "Random, only local",
+                    "nl": "Willekeurig, alleen lokaal"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Local messages without an animation appear all at once. The cloud has no animations for Note Arrays.",
+                "nl": "Lokale berichten zonder animatie verschijnen in één keer. De cloud heeft geen animaties voor Note Arrays."
+              }
+            },
+            {
+              "id": "transition_speed",
+              "type": "dropdown",
+              "label": {
+                "en": "Animation speed",
+                "nl": "Snelheid van de animatie"
+              },
+              "value": "gentle",
+              "values": [
+                {
+                  "id": "gentle",
+                  "label": {
+                    "en": "Gentle",
+                    "nl": "Rustig"
+                  }
+                },
+                {
+                  "id": "fast",
+                  "label": {
+                    "en": "Fast",
+                    "nl": "Snel"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "board",
+          "type": "group",
+          "label": {
+            "en": "Board",
+            "nl": "Bord"
+          },
+          "children": [
+            {
+              "id": "board_color",
+              "type": "dropdown",
+              "label": {
+                "en": "Color of the board",
+                "nl": "Kleur van het bord"
+              },
+              "value": "black",
+              "values": [
+                {
+                  "id": "black",
+                  "label": {
+                    "en": "Black",
+                    "nl": "Zwart"
+                  }
+                },
+                {
+                  "id": "white",
+                  "label": {
+                    "en": "White",
+                    "nl": "Wit"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Needed to show black and white as intended.",
+                "nl": "Nodig om zwart en wit goed weer te geven."
+              }
+            }
+          ]
+        },
+        {
+          "id": "quiet",
+          "type": "group",
+          "label": {
+            "en": "Quiet hours",
+            "nl": "Stille uren"
+          },
+          "children": [
+            {
+              "id": "quiet_enabled",
+              "type": "checkbox",
+              "label": {
+                "en": "Keep the board still",
+                "nl": "Het bord stil houden"
+              },
+              "value": false,
+              "hint": {
+                "en": "The last message follows afterwards. Temporary messages are skipped, and urgent ones always appear.",
+                "nl": "Het laatste bericht volgt na afloop. Tijdelijke berichten vervallen, dringende verschijnen altijd."
+              }
+            },
+            {
+              "id": "quiet_start",
+              "type": "text",
+              "label": {
+                "en": "From",
+                "nl": "Van"
+              },
+              "value": "22:00"
+            },
+            {
+              "id": "quiet_end",
+              "type": "text",
+              "label": {
+                "en": "Until",
+                "nl": "Tot"
+              },
+              "value": "07:00"
+            }
+          ]
+        },
+        {
+          "id": "override",
+          "type": "group",
+          "label": {
+            "en": "Settings in the Vestaboard app",
+            "nl": "Instellingen in de Vestaboard-app"
+          },
+          "children": [
+            {
+              "id": "override_vestaboard",
+              "type": "checkbox",
+              "label": {
+                "en": "Ignore quiet hours and pauses",
+                "nl": "Stille uren en pauzes negeren"
+              },
+              "value": false,
+              "hint": {
+                "en": "Concerns messages through the cloud. Local messages always ignore them, and so do urgent ones.",
+                "nl": "Geldt voor berichten via de cloud. Lokale en dringende berichten negeren ze altijd."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": {
+        "en": "Note Array",
+        "nl": "Note Array"
+      },
+      "class": "other",
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan",
+        "cloud"
+      ],
+      "capabilities": [
+        "vestaboard_message",
+        "button.clear",
+        "button.refresh"
+      ],
+      "capabilitiesOptions": {
+        "button.clear": {
+          "title": {
+            "en": "Clear the board",
+            "nl": "Bord leegmaken"
+          }
+        },
+        "button.refresh": {
+          "maintenanceAction": true,
+          "title": {
+            "en": "Check the board",
+            "nl": "Bord controleren"
+          },
+          "desc": {
+            "en": "Read what the board shows right now.",
+            "nl": "Lees wat er nu op het bord staat."
+          }
+        }
+      },
+      "images": {
+        "small": "/drivers/note-array/assets/images/small.png",
+        "large": "/drivers/note-array/assets/images/large.png",
+        "xlarge": "/drivers/note-array/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "repair": [
+        {
+          "id": "connect"
+        }
+      ],
+      "id": "note-array",
+      "settings": [
+        {
+          "id": "connection_array",
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "connection",
+              "type": "dropdown",
+              "label": {
+                "en": "Preferred connection",
+                "nl": "Voorkeursverbinding"
+              },
+              "value": "local",
+              "values": [
+                {
+                  "id": "local",
+                  "label": {
+                    "en": "Local network",
+                    "nl": "Lokaal netwerk"
+                  }
+                },
+                {
+                  "id": "cloud",
+                  "label": {
+                    "en": "Vestaboard cloud",
+                    "nl": "Vestaboard-cloud"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Choose Repair in the menu of this device to add a connection or to change a key.",
+                "nl": "Kies Repareren in het menu van dit apparaat om een verbinding toe te voegen of een sleutel te wijzigen."
+              }
+            },
+            {
+              "id": "fallback",
+              "type": "checkbox",
+              "label": {
+                "en": "Use the other connection as backup",
+                "nl": "Andere verbinding als reserve gebruiken"
+              },
+              "value": true,
+              "hint": {
+                "en": "Only when both connections have been set up.",
+                "nl": "Alleen als beide verbindingen zijn ingesteld."
+              }
+            },
+            {
+              "id": "address",
+              "type": "label",
+              "label": {
+                "en": "IP addresses, by row and column",
+                "nl": "IP-adressen, per rij en kolom"
+              },
+              "value": "-"
+            },
+            {
+              "id": "cloud_status",
+              "type": "label",
+              "label": {
+                "en": "Vestaboard cloud",
+                "nl": "Vestaboard-cloud"
+              },
+              "value": "-"
+            },
+            {
+              "id": "poll_interval_local",
+              "type": "number",
+              "label": {
+                "en": "Check the board every, local",
+                "nl": "Bord controleren, lokaal"
+              },
+              "value": 15,
+              "min": 5,
+              "max": 3600,
+              "step": 1,
+              "units": {
+                "en": "seconds",
+                "nl": "seconden"
+              }
+            },
+            {
+              "id": "poll_interval_cloud",
+              "type": "number",
+              "label": {
+                "en": "Check the board every, cloud",
+                "nl": "Bord controleren, cloud"
+              },
+              "value": 60,
+              "min": 15,
+              "max": 3600,
+              "step": 1,
+              "units": {
+                "en": "seconds",
+                "nl": "seconden"
+              },
+              "hint": {
+                "en": "Notices messages sent from elsewhere, such as the Vestaboard app.",
+                "nl": "Merkt berichten op die van elders komen, zoals uit de Vestaboard-app."
+              }
+            }
+          ]
+        },
+        {
+          "id": "messages",
+          "type": "group",
+          "label": {
+            "en": "Messages",
+            "nl": "Berichten"
+          },
+          "children": [
+            {
+              "id": "justify",
+              "type": "dropdown",
+              "label": {
+                "en": "Horizontal position",
+                "nl": "Horizontale positie"
+              },
+              "value": "center",
+              "values": [
+                {
+                  "id": "center",
+                  "label": {
+                    "en": "Center",
+                    "nl": "Midden"
+                  }
+                },
+                {
+                  "id": "left",
+                  "label": {
+                    "en": "Left",
+                    "nl": "Links"
+                  }
+                },
+                {
+                  "id": "right",
+                  "label": {
+                    "en": "Right",
+                    "nl": "Rechts"
+                  }
+                },
+                {
+                  "id": "justified",
+                  "label": {
+                    "en": "Centered block",
+                    "nl": "Gecentreerd blok"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Flow cards can deviate from these choices.",
+                "nl": "Flow-kaarten kunnen van deze keuzes afwijken."
+              }
+            },
+            {
+              "id": "align",
+              "type": "dropdown",
+              "label": {
+                "en": "Vertical position",
+                "nl": "Verticale positie"
+              },
+              "value": "center",
+              "values": [
+                {
+                  "id": "center",
+                  "label": {
+                    "en": "Center",
+                    "nl": "Midden"
+                  }
+                },
+                {
+                  "id": "top",
+                  "label": {
+                    "en": "Top",
+                    "nl": "Boven"
+                  }
+                },
+                {
+                  "id": "bottom",
+                  "label": {
+                    "en": "Bottom",
+                    "nl": "Onder"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "transition",
+              "type": "dropdown",
+              "label": {
+                "en": "Animation",
+                "nl": "Animatie"
+              },
+              "value": "board",
+              "values": [
+                {
+                  "id": "board",
+                  "label": {
+                    "en": "As set in the Vestaboard app",
+                    "nl": "Zoals ingesteld in de Vestaboard-app"
+                  }
+                },
+                {
+                  "id": "classic",
+                  "label": {
+                    "en": "Classic",
+                    "nl": "Klassiek"
+                  }
+                },
+                {
+                  "id": "wave",
+                  "label": {
+                    "en": "Wave, left to right",
+                    "nl": "Golf, links naar rechts"
+                  }
+                },
+                {
+                  "id": "drift",
+                  "label": {
+                    "en": "Drift, right to left",
+                    "nl": "Drift, rechts naar links"
+                  }
+                },
+                {
+                  "id": "curtain",
+                  "label": {
+                    "en": "Curtain, edges to center",
+                    "nl": "Gordijn, randen naar midden"
+                  }
+                },
+                {
+                  "id": "row",
+                  "label": {
+                    "en": "Row by row, only local",
+                    "nl": "Rij voor rij, alleen lokaal"
+                  }
+                },
+                {
+                  "id": "diagonal",
+                  "label": {
+                    "en": "Diagonal, only local",
+                    "nl": "Diagonaal, alleen lokaal"
+                  }
+                },
+                {
+                  "id": "random",
+                  "label": {
+                    "en": "Random, only local",
+                    "nl": "Willekeurig, alleen lokaal"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Local messages without an animation appear all at once. The cloud has no animations for Note Arrays.",
+                "nl": "Lokale berichten zonder animatie verschijnen in één keer. De cloud heeft geen animaties voor Note Arrays."
+              }
+            },
+            {
+              "id": "transition_speed",
+              "type": "dropdown",
+              "label": {
+                "en": "Animation speed",
+                "nl": "Snelheid van de animatie"
+              },
+              "value": "gentle",
+              "values": [
+                {
+                  "id": "gentle",
+                  "label": {
+                    "en": "Gentle",
+                    "nl": "Rustig"
+                  }
+                },
+                {
+                  "id": "fast",
+                  "label": {
+                    "en": "Fast",
+                    "nl": "Snel"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "board",
+          "type": "group",
+          "label": {
+            "en": "Board",
+            "nl": "Bord"
+          },
+          "children": [
+            {
+              "id": "board_color",
+              "type": "dropdown",
+              "label": {
+                "en": "Color of the board",
+                "nl": "Kleur van het bord"
+              },
+              "value": "black",
+              "values": [
+                {
+                  "id": "black",
+                  "label": {
+                    "en": "Black",
+                    "nl": "Zwart"
+                  }
+                },
+                {
+                  "id": "white",
+                  "label": {
+                    "en": "White",
+                    "nl": "Wit"
+                  }
+                }
+              ],
+              "hint": {
+                "en": "Needed to show black and white as intended.",
+                "nl": "Nodig om zwart en wit goed weer te geven."
+              }
+            }
+          ]
+        },
+        {
+          "id": "quiet",
+          "type": "group",
+          "label": {
+            "en": "Quiet hours",
+            "nl": "Stille uren"
+          },
+          "children": [
+            {
+              "id": "quiet_enabled",
+              "type": "checkbox",
+              "label": {
+                "en": "Keep the board still",
+                "nl": "Het bord stil houden"
+              },
+              "value": false,
+              "hint": {
+                "en": "The last message follows afterwards. Temporary messages are skipped, and urgent ones always appear.",
+                "nl": "Het laatste bericht volgt na afloop. Tijdelijke berichten vervallen, dringende verschijnen altijd."
+              }
+            },
+            {
+              "id": "quiet_start",
+              "type": "text",
+              "label": {
+                "en": "From",
+                "nl": "Van"
+              },
+              "value": "22:00"
+            },
+            {
+              "id": "quiet_end",
+              "type": "text",
+              "label": {
+                "en": "Until",
+                "nl": "Tot"
+              },
+              "value": "07:00"
+            }
+          ]
+        },
+        {
+          "id": "override",
+          "type": "group",
+          "label": {
+            "en": "Settings in the Vestaboard app",
+            "nl": "Instellingen in de Vestaboard-app"
+          },
+          "children": [
+            {
+              "id": "override_vestaboard",
+              "type": "checkbox",
+              "label": {
+                "en": "Ignore quiet hours and pauses",
+                "nl": "Stille uren en pauzes negeren"
+              },
+              "value": false,
+              "hint": {
+                "en": "Concerns messages through the cloud. Local messages always ignore them, and so do urgent ones.",
+                "nl": "Geldt voor berichten via de cloud. Lokale en dringende berichten negeren ze altijd."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "widgets": {
+    "board": {
+      "name": {
+        "en": "Board",
+        "nl": "Bord"
+      },
+      "devices": {
+        "type": "app",
+        "singular": true
+      },
+      "settings": [
+        {
+          "id": "controls",
+          "type": "checkbox",
+          "title": {
+            "en": "Write messages",
+            "nl": "Berichten schrijven"
+          },
+          "hint": {
+            "en": "Shows a field to put a message on the board.",
+            "nl": "Toont een veld om een bericht op het bord te zetten."
+          },
+          "value": true
+        }
+      ],
+      "height": 200,
+      "api": {
+        "getBoard": {
+          "method": "GET",
+          "path": "/boards/:id"
+        },
+        "showText": {
+          "method": "POST",
+          "path": "/boards/:id/text"
+        },
+        "showDesign": {
+          "method": "POST",
+          "path": "/boards/:id/design"
+        },
+        "clear": {
+          "method": "POST",
+          "path": "/boards/:id/clear"
+        },
+        "endTemporary": {
+          "method": "POST",
+          "path": "/boards/:id/end-temporary"
+        },
+        "getDesigns": {
+          "method": "GET",
+          "path": "/designs"
+        }
+      },
+      "id": "board"
+    }
+  },
+  "capabilities": {
+    "vestaboard_message": {
+      "type": "string",
+      "title": {
+        "en": "Message",
+        "nl": "Bericht"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/message.svg"
+    }
+  },
+  "discovery": {
+    "vestaboard": {
+      "type": "mac",
+      "mac": {
+        "manufacturer": [
+          [
+            76,
+            147,
+            166
+          ]
+        ]
+      }
+    }
+  }
+}
