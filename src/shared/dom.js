@@ -31,3 +31,9 @@ function translatePage(root = document) {
     element.placeholder = t(element.dataset.placeholder);
   });
 }
+
+/** Homey shows a disabled button by its class. */
+function setDisabled(button, isDisabled) {
+  button.disabled = isDisabled;
+  button.classList.toggle('is-disabled', isDisabled);
+}

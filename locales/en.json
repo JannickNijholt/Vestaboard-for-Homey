@@ -89,7 +89,8 @@
       "host": "IP address",
       "key": "Enablement token or key",
       "key_known": "Leave empty to keep the current key",
-      "key_hint": "Homey stores the key on your Homey only."
+      "key_hint": "Homey stores the key on your Homey only.",
+      "invalid_key": "This key or token isn't right. Check whether you copied all of it."
     },
     "new_key": {
       "title": "Keep this key",
@@ -105,7 +106,8 @@
       "help_1": "Sign in at {link}.",
       "help_2": "Open the settings of your board and go to API.",
       "help_3": "Create a token, copy it, and paste it below.",
-      "token": "Token"
+      "token": "Token",
+      "invalid_token": "This token isn't right. Check whether you copied all of it."
     },
     "finish": {
       "title": "Almost there",

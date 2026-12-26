@@ -38,6 +38,7 @@
   inset: 50% 0 auto;
   height: var(--vb-line-width);
   background: var(--vb-line);
+  opacity: 0.6;
 }
 
 .vb-flap.is-chip::after {
@@ -109,7 +110,7 @@ select {
 }
 
 textarea { flex: 1; min-width: 0; height: 40px; padding: 8px 12px; line-height: 22px; resize: none; }
-select { max-width: 100%; height: 36px; padding: 0 8px; font-size: 15px; }
+select { height: 36px; padding: 0 8px; font-size: 15px; }
 select option { color: #1b1c1e; background: #fff; }
 
 button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -120,7 +121,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 .chips { display: flex; gap: 6px; margin-top: 10px; }
 .chips button { flex: 1; height: 30px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 4px; }
-.options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; }
+.options { display: flex; gap: 8px; margin-top: 10px; }
+.options select { flex: 1; min-width: 0; }
+.links { display: flex; justify-content: space-between; margin-top: 6px; }
 </style>
 </head>
 <body class="homey-widget-full">
@@ -142,6 +145,8 @@ button:disabled { opacity: 0.4; cursor: default; }
         <div class="options">
           <select id="duration" data-label="widget.duration.label"></select>
           <select id="design" data-label="widget.design" hidden></select>
+        </div>
+        <div class="links">
           <button type="button" id="clear" class="link" data-text="widget.clear"></button>
           <button type="button" id="cancel" class="link" data-text="widget.cancel"></button>
         </div>
@@ -1138,6 +1143,12 @@ function translatePage(root = document) {
   });
 }
 
+/** Homey shows a disabled button by its class. */
+function setDisabled(button, isDisabled) {
+  button.disabled = isDisabled;
+  button.classList.toggle('is-disabled', isDisabled);
+}
+
 /**
  * Draws a board that turns its flaps like a real one.
  *
@@ -1335,6 +1346,7 @@ const DURATIONS = [0, 1, 5, 15, 60, 240];
 const state = {
   id: null,
   board: null,
+  designs: [],
   isWriting: false,
   isBusy: false,
   error: null,
@@ -1350,11 +1362,19 @@ function updateHeight() {
   Promise.resolve(Homey.setHeight(height)).catch(() => {});
 }
 
-/** The board as it would become with the text that is being written. */
+/** The board as it would become with the text or the design that is being chosen. */
 function getDraft() {
   const { board } = state;
+  if (!state.isWriting) return null;
+  const design = state.designs.find(({ id }) => id === find('design').value);
+  if (design) {
+    const { grid } = design;
+    const top = Math.floor((board.rows - grid.length) / 2);
+    const left = Math.floor((board.cols - grid[0].length) / 2);
+    return { grid: VB.pasteGrid(VB.createGrid(board.rows, board.cols), grid, top, left), overflow: false };
+  }
   const text = find('text').value;
-  if (!state.isWriting || !text.trim()) return null;
+  if (!text.trim()) return null;
   return VB.layoutText(text.replace(/\s*\|\s*/g, '\n'), board);
 }
 
@@ -1446,13 +1466,15 @@ async function refresh() {
 async function loadDesigns() {
   const { board } = state;
   const designs = await Homey.api('GET', '/designs').catch(() => []);
-  const usable = board ? designs.filter(({ grid }) => grid.length <= board.rows && grid[0].length <= board.cols) : [];
+  state.designs = designs
+    .filter(({ grid }) => board && grid.length <= board.rows && grid[0].length <= board.cols)
+    .sort((a, b) => a.name.localeCompare(b.name));
   const select = find('design');
   select.replaceChildren(
     h('option', { value: '' }, t('widget.design')),
-    ...usable.sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => h('option', { value: id }, name)),
+    ...state.designs.map(({ id, name }) => h('option', { value: id }, name)),
   );
-  select.hidden = usable.length === 0;
+  select.hidden = state.designs.length === 0;
   updateHeight();
 }
 
@@ -1496,6 +1518,7 @@ function setUpControls() {
   find('text').addEventListener('input', onInput);
   find('design').addEventListener('change', () => {
     find('text').value = '';
+    find('text').style.height = '';
     render();
   });
   find('cancel').addEventListener('click', () => {

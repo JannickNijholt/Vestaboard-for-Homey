@@ -1,0 +1,332 @@
+'use strict';
+
+const { after, afterEach, before, beforeEach, describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const { CHIP } = require('../../lib/characters');
+const { createGrid } = require('../../lib/grid');
+const { FakeHomey } = require('../helpers/fake-homey');
+const { MockCloud, MockLocalBoard } = require('../helpers/mock-boards');
+const { ViewHost } = require('../helpers/view-host');
+
+describe('views', () => {
+  /** @type {FakeHomey} */
+  let homey;
+  /** @type {ViewHost} */
+  let host;
+  /** @type {MockCloud} */
+  let cloud;
+  /** @type {any[]} */
+  let servers;
+  /** @type {any[]} */
+  let found;
+
+  before(async () => {
+    cloud = await new MockCloud().start();
+    process.env.VESTABOARD_CLOUD_URL = cloud.url;
+    host = await new ViewHost(null).start();
+  });
+  after(async () => {
+    await host.stop();
+    await cloud.stop();
+    delete process.env.VESTABOARD_CLOUD_URL;
+  });
+
+  beforeEach(async () => {
+    servers = [];
+    found = [];
+    cloud.boards.clear();
+    homey = await new FakeHomey().start();
+    homey.app.discovery = { discover: async () => found, relocate: async () => null };
+    host.homey = homey;
+  });
+  afterEach(async () => {
+    await homey.stop();
+    await Promise.all(servers.map((server) => server.stop()));
+    assert.deepEqual(host.pageErrors.splice(0), []);
+    assert.deepEqual(homey.errors, []);
+  });
+
+  async function createBoard(options) {
+    const board = await new MockLocalBoard(options).start();
+    servers.push(board);
+    return board;
+  }
+
+  /** Add a board without going through the view. */
+  async function addFlagship(board) {
+    const device = await homey.addDevice('flagship', {
+      name: 'Hallway',
+      data: { id: 'flagship' },
+      store: { tiles: [{ row: 0, col: 0, host: board.host, key: board.key, mac: null }] },
+    });
+    await device.engine.sync();
+    return device;
+  }
+
+  const submit = (page) => page.click('[type=submit]');
+  const read = (page) => page.locator('#board').getAttribute('aria-label');
+
+  describe('pairing', () => {
+    it('adds a Flagship that was found on the network', async () => {
+      const board = await createBoard();
+      board.grid[0][0] = CHIP.red;
+      found = [{ host: board.host, name: null, enabled: true, mac: null }];
+      const { page, state } = await host.openPairing('flagship', await homey.pair('flagship'));
+      await page.getByText('Local network').click();
+      await page.waitForFunction((value) => /** @type {any} */ (document.querySelector('#vb-host')).value === value, board.host);
+
+      await page.fill('#vb-key', 'nonsense');
+      await submit(page);
+      await page.getByText('Check whether you copied all of it').waitFor();
+
+      await page.fill('#vb-key', 'enablement-token');
+      await submit(page);
+      await page.getByText('Keep this key').waitFor();
+      assert.equal(await page.locator('.vb-key').textContent(), 'local-key');
+      assert.equal(await page.locator('.vb-flap.is-chip').count(), 1);
+
+      await page.fill('#vb-name', 'Kitchen');
+      await page.getByText('White', { exact: true }).click();
+      await page.locator('input[value=heart]').check();
+      await submit(page);
+      await waitFor(() => state.isDone);
+      assert.equal(state.device.getName(), 'Kitchen');
+      assert.equal(state.device.getSetting('board_color'), 'white');
+      assert.equal(state.device.getSetting('special_flap'), 'heart');
+      assert.equal(state.device.getSetting('connection'), 'local');
+      await page.close();
+    });
+
+    it('adds a Note Array one Note at a time, with the cloud as backup', async () => {
+      const boards = [];
+      for (const key of ['left', 'right']) boards.push(await createBoard({ rows: 3, cols: 15, key }));
+      cloud.addBoard('array-token', { rows: 3, cols: 30 });
+      const { page, state } = await host.openPairing('note-array', await homey.pair('note-array'));
+      await page.getByText('Local network').click();
+      await page.getByText('2 × 1').click();
+      await submit(page);
+      await page.getByText('Row 1, column 1').waitFor();
+      // The other way around: the second one first
+      await page.getByRole('button', { name: 'Row 1, column 2' }).click();
+      await page.fill('#vb-host', boards[1].host);
+      await page.fill('#vb-key', 'right');
+      await submit(page);
+      await page.locator('p').getByText('Row 1, column 1').waitFor();
+      await page.fill('#vb-host', boards[0].host);
+      await page.fill('#vb-key', 'left');
+      await submit(page);
+      await page.getByText('2 Notes connected').waitFor();
+      await page.getByRole('button', { name: 'Set up' }).click();
+      await page.fill('#vb-token', 'array-token');
+      await submit(page);
+      await page.getByText('Preferred connection').waitFor();
+      await page.locator('input[name=connection][value=cloud]').check();
+      await submit(page);
+      await waitFor(() => state.isDone);
+      assert.deepEqual(state.device.connections.tiles.map(({ key, col }) => [key, col]).sort(), [['left', 0], ['right', 1]]);
+      assert.equal(state.device.connections.cloudToken, 'array-token');
+      assert.equal(state.device.getSetting('connection'), 'cloud');
+      await page.close();
+    });
+
+    it('asks for the arrangement when the cloud does not know it', async () => {
+      cloud.addBoard('empty', { rows: 6, cols: 30, grid: null });
+      const { page, state } = await host.openPairing('note-array', await homey.pair('note-array'));
+      await page.locator('.vb-card').getByText('Vestaboard cloud').click();
+      await page.fill('#vb-token', 'empty');
+      await submit(page);
+      await page.getByText('Another arrangement').click();
+      await page.fill('#vb-across', '2');
+      await page.fill('#vb-down', '2');
+      await page.getByText('Room for 30 × 6 characters').waitFor();
+      await submit(page);
+      await page.getByText('Almost there').waitFor();
+      assert.equal(await page.locator('.vb-preview').count(), 0);
+      await submit(page);
+      await waitFor(() => state.isDone);
+      assert.deepEqual([state.device.geometry.rows, state.device.geometry.cols], [6, 30]);
+      await page.close();
+    });
+
+    it('repairs a board', async () => {
+      const board = await createBoard();
+      cloud.addBoard('token');
+      const device = await addFlagship(board);
+      const { page, state } = await host.openPairing('flagship', await homey.repair(device));
+      await page.getByText('Change how Homey reaches this board').waitFor();
+      assert.equal(await page.locator('#vb-name').count(), 0);
+      await page.getByRole('button', { name: 'Set up' }).click();
+      await page.fill('#vb-token', 'token');
+      await submit(page);
+      await page.getByRole('button', { name: 'Remove' }).first().click();
+      await page.getByText('Not set up').waitFor();
+      await submit(page);
+      await waitFor(() => state.isDone);
+      assert.deepEqual(device.connections.tiles, []);
+      assert.equal(device.transport.kind, 'cloud');
+      await page.close();
+    });
+  });
+
+  describe('widget', () => {
+    it('shows the board, and follows it', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      const { page, state } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await waitFor(() => state.isReady);
+      assert.ok(state.height > 200);
+      await device.showText('hello');
+      await waitFor(async () => await read(page) === 'HELLO');
+      await page.close();
+    });
+
+    it('turns its flaps until the message is there', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      const { page } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await device.showText('ab');
+      await page.locator('.is-turning').first().waitFor();
+      await waitFor(async () => (await page.locator('.vb-flap').allTextContents()).join('') === 'AB');
+      await page.close();
+    });
+
+    it('puts a message on the board', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      const { page } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await page.click('#text');
+      await page.keyboard.type('hi ');
+      await page.getByRole('button', { name: 'Green' }).click();
+      assert.equal(await page.locator('.vb-flap.is-chip').count(), 1, 'shows a preview');
+      await page.selectOption('#duration', { label: '5 min' });
+      await page.click('#send');
+      await page.getByText('Temporary message until').waitFor();
+      assert.equal(board.grid.flat().filter(Boolean).length, 3);
+      assert.equal(await page.inputValue('#text'), '');
+      await page.getByText('End now').click();
+      await waitFor(() => board.grid.flat().every((code) => code === 0));
+      await page.getByText('End now').waitFor({ state: 'hidden' });
+      await page.close();
+    });
+
+    it('shows a design', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      homey.app.designs.save({ name: 'Small', grid: createGrid(3, 15, CHIP.blue) });
+      homey.app.designs.save({ name: 'Too large', grid: createGrid(6, 60, CHIP.blue) });
+      const { page } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await page.click('#text');
+      await page.locator('#design').waitFor();
+      assert.deepEqual(await page.locator('#design option').allTextContents(), ['Design', 'Small']);
+      await page.selectOption('#design', { label: 'Small' });
+      assert.equal(await page.locator('.vb-flap.is-chip').count(), 45);
+      await page.click('#send');
+      await waitFor(() => board.grid.flat().filter((code) => code === CHIP.blue).length === 45);
+      await page.close();
+    });
+
+    it('explains what is wrong', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      const { page } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      board.intercept = () => ({ status: 500, body: 'Oops' });
+      await page.click('#text');
+      await page.keyboard.type('hi');
+      await page.click('#send');
+      await page.locator('.status.is-error').waitFor();
+      assert.equal(await page.inputValue('#text'), 'hi', 'keeps the text');
+      await page.close();
+
+      const empty = await host.openWidget('board', {});
+      await empty.page.getByText('Choose a board').waitFor();
+      await waitFor(() => empty.state.isReady);
+      await empty.page.close();
+
+      const quiet = await host.openWidget('board', { deviceIds: [device.getId()], settings: { controls: false } });
+      await waitFor(() => quiet.state.isReady);
+      assert.equal(await quiet.page.locator('#composer').isVisible(), false);
+      await quiet.page.close();
+    });
+  });
+
+  describe('settings', () => {
+    it('draws and saves a design, and shows it', async () => {
+      const board = await createBoard();
+      await addFlagship(board);
+      const { page, state } = await host.openSettings();
+      await page.getByText('No designs yet').waitFor();
+      await page.click('#new');
+      const canvas = page.locator('#canvas');
+      await canvas.click({ position: { x: 20, y: 20 } });
+      await page.keyboard.type('hey');
+      await page.keyboard.press('Backspace');
+      await page.getByRole('button', { name: 'Red' }).click();
+      const { x, y, width, height } = await canvas.boundingBox();
+      await page.mouse.move(x + 20, y + height - 20);
+      await page.mouse.down();
+      await page.mouse.move(x + width - 20, y + height - 20);
+      await page.mouse.up();
+      await page.click('#save');
+      await page.getByText('Enter a name for the design').waitFor();
+      await page.fill('#name', 'Red line');
+      await page.click('#save');
+      await page.getByRole('heading', { name: 'Red line' }).waitFor();
+
+      const [design] = homey.app.designs.list();
+      assert.deepEqual(design.grid[0].slice(0, 4), [8, 5, 0, 0]);
+      assert.deepEqual(design.grid[5], new Array(22).fill(CHIP.red));
+      await page.getByRole('button', { name: 'Show on board' }).click();
+      await waitFor(() => board.grid[5][21] === CHIP.red);
+      assert.deepEqual(state.alerts, []);
+      await page.close();
+    });
+
+    it('changes, copies and deletes designs', async () => {
+      const board = await createBoard();
+      board.grid[0][0] = 8;
+      await addFlagship(board);
+      homey.app.designs.save({ name: 'Blue', grid: createGrid(3, 15, CHIP.blue) });
+      const { page, state } = await host.openSettings();
+      await page.getByRole('button', { name: 'Edit' }).click();
+      await page.selectOption('#size', '22x6');
+      assert.equal(await page.locator('#canvas .is-chip').count(), 45);
+      await page.click('#undo');
+      assert.equal(await page.inputValue('#size'), '15x3');
+      await page.fill('#placed', 'hi');
+      await page.click('#place');
+      await page.click('#save');
+      await waitFor(() => homey.app.designs.list()[0].grid[1][6] === 8);
+      assert.equal(homey.app.designs.list()[0].grid[1][8], CHIP.blue);
+
+      await page.getByRole('button', { name: 'Duplicate' }).click();
+      assert.equal(await page.inputValue('#name'), 'Blue 2');
+      await page.click('#save');
+      await page.getByRole('heading', { name: 'Blue 2' }).waitFor();
+      assert.equal(homey.app.designs.list().length, 2);
+
+      await page.getByRole('button', { name: 'Delete' }).first().click();
+      await page.getByRole('heading', { name: 'Blue 2' }).waitFor();
+      await waitFor(() => homey.app.designs.list().length === 1);
+      assert.match(state.questions[0], /Delete the design Blue\?/);
+
+      await page.getByRole('button', { name: 'Use as design' }).click();
+      assert.equal(await page.locator('#canvas .vb-flap').first().textContent(), 'H');
+      await page.click('#close');
+      await page.locator('#overview').waitFor();
+      await page.close();
+    });
+  });
+});
+
+/** @param {() => any} check */
+async function waitFor(check) {
+  const end = Date.now() + 5000;
+  while (Date.now() < end) {
+    if (await check()) return;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  }
+  assert.fail(`Took too long: ${check}`);
+}

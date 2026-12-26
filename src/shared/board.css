@@ -32,6 +32,7 @@
   inset: 50% 0 auto;
   height: var(--vb-line-width);
   background: var(--vb-line);
+  opacity: 0.6;
 }
 
 .vb-flap.is-chip::after {

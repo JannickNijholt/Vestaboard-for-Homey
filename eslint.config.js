@@ -50,7 +50,7 @@ module.exports = [
     files: ['src/{pair,widget,settings}/*.js'],
     languageOptions: {
       globals: {
-        h: 'readonly', t: 'readonly', translatePage: 'readonly', BoardView: 'readonly',
+        h: 'readonly', t: 'readonly', translatePage: 'readonly', setDisabled: 'readonly', BoardView: 'readonly',
       },
     },
   },
@@ -59,7 +59,7 @@ module.exports = [
     languageOptions: { globals: { Homey: 'readonly' } },
   },
   {
-    files: ['test/ui/**/*.js', 'scripts/**/*.js'],
+    files: ['test/ui/**/*.js', 'test/helpers/view-host.js', 'scripts/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];

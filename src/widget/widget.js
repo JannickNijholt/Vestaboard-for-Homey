@@ -9,6 +9,7 @@ const DURATIONS = [0, 1, 5, 15, 60, 240];
 const state = {
   id: null,
   board: null,
+  designs: [],
   isWriting: false,
   isBusy: false,
   error: null,
@@ -24,11 +25,19 @@ function updateHeight() {
   Promise.resolve(Homey.setHeight(height)).catch(() => {});
 }
 
-/** The board as it would become with the text that is being written. */
+/** The board as it would become with the text or the design that is being chosen. */
 function getDraft() {
   const { board } = state;
+  if (!state.isWriting) return null;
+  const design = state.designs.find(({ id }) => id === find('design').value);
+  if (design) {
+    const { grid } = design;
+    const top = Math.floor((board.rows - grid.length) / 2);
+    const left = Math.floor((board.cols - grid[0].length) / 2);
+    return { grid: VB.pasteGrid(VB.createGrid(board.rows, board.cols), grid, top, left), overflow: false };
+  }
   const text = find('text').value;
-  if (!state.isWriting || !text.trim()) return null;
+  if (!text.trim()) return null;
   return VB.layoutText(text.replace(/\s*\|\s*/g, '\n'), board);
 }
 
@@ -120,13 +129,15 @@ async function refresh() {
 async function loadDesigns() {
   const { board } = state;
   const designs = await Homey.api('GET', '/designs').catch(() => []);
-  const usable = board ? designs.filter(({ grid }) => grid.length <= board.rows && grid[0].length <= board.cols) : [];
+  state.designs = designs
+    .filter(({ grid }) => board && grid.length <= board.rows && grid[0].length <= board.cols)
+    .sort((a, b) => a.name.localeCompare(b.name));
   const select = find('design');
   select.replaceChildren(
     h('option', { value: '' }, t('widget.design')),
-    ...usable.sort((a, b) => a.name.localeCompare(b.name)).map(({ id, name }) => h('option', { value: id }, name)),
+    ...state.designs.map(({ id, name }) => h('option', { value: id }, name)),
   );
-  select.hidden = usable.length === 0;
+  select.hidden = state.designs.length === 0;
   updateHeight();
 }
 
@@ -170,6 +181,7 @@ function setUpControls() {
   find('text').addEventListener('input', onInput);
   find('design').addEventListener('change', () => {
     find('text').value = '';
+    find('text').style.height = '';
     render();
   });
   find('cancel').addEventListener('click', () => {

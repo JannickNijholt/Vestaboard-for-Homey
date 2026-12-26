@@ -1,17 +1,17 @@
 [
   {
-    "$extends": "connection"
+    "$extends": "group_connection"
   },
   {
-    "$extends": "messages"
+    "$extends": "group_messages"
   },
   {
-    "$extends": "board_flagship"
+    "$extends": "group_board_flagship"
   },
   {
-    "$extends": "quiet"
+    "$extends": "group_quiet"
   },
   {
-    "$extends": "override"
+    "$extends": "group_override"
   }
 ]

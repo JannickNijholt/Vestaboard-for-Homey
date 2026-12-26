@@ -26,11 +26,15 @@ const isDone = (row, col) => state.context.tiles.some((tile) => tile.row === row
 const isLocalComplete = () => state.context.tiles.length > 0
   && state.context.tiles.length === state.context.tilesX * state.context.tilesY;
 
+/** Errors that need other words here than on a device. */
+const ERROR_TEXTS = { invalid_key: 'pair.local.invalid_key', invalid_token: 'pair.cloud.invalid_token' };
+
 /** Ask the driver something. Fails with a text for the user. */
 async function ask(event, data) {
   const answer = await Homey.emit(event, data);
   if (answer?.ok) return answer.result;
-  const error = new Error(answer?.message || t('pair.unknown_error'));
+  const text = ERROR_TEXTS[answer?.code];
+  const error = new Error((text && t(text)) || answer?.message || t('pair.unknown_error'));
   error.newKey = answer?.newKey;
   throw error;
 }
@@ -40,12 +44,23 @@ function show(...children) {
   window.scrollTo(0, 0);
 }
 
-const heading = (title, intro) => [
-  h('h1', { class: 'vb-heading' }, title),
-  intro && h('p', { class: 'vb-intro' }, intro),
-];
+const heading = (title, intro) => h('header', { class: 'homey-header' }, [
+  h('h1', { class: 'homey-title' }, title),
+  intro && h('p', { class: 'homey-subtitle' }, intro),
+]);
 
-const button = (text, onclick, kind = '') => h('button', { type: 'button', class: `vb-button ${kind}`, onclick }, text);
+const button = (text, onclick, kind = 'homey-button-secondary-shadow vb-wide') => h('button', { type: 'button', class: kind, onclick }, text);
+const smallButton = (text, onclick) => button(text, onclick, 'homey-button-small');
+
+const field = (id, label, input, hint) => h('div', { class: 'homey-form-group' }, [
+  h('label', { class: 'homey-form-label', for: id }, label),
+  input,
+  hint && h('small', { class: 'vb-hint' }, hint),
+]);
+
+const textInput = (id, attributes = {}) => h('input', {
+  id, class: 'homey-form-input', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', ...attributes,
+});
 
 const link = (url) => h('a', {
   href: url,
@@ -74,11 +89,11 @@ const keyNotice = (key) => {
     h('strong', {}, t('pair.new_key.title')),
     h('code', { class: 'vb-key' }, key),
     h('p', {}, t('pair.new_key.text')),
-    navigator.clipboard && button(t('pair.new_key.copy'), () => {
+    navigator.clipboard && smallButton(t('pair.new_key.copy'), () => {
       navigator.clipboard.writeText(key).then(() => {
         copied.textContent = ` ✓ ${t('pair.new_key.copied')}`;
       }, () => {});
-    }, 'is-small'),
+    }),
     copied,
   ]);
 };
@@ -90,14 +105,18 @@ const keyNotice = (key) => {
  * @param {{ text: string, action: () => Promise<any> }} submit
  */
 function form(fields, { text, action }) {
-  const submitButton = h('button', { type: 'submit', class: 'vb-button is-primary' }, text);
+  const submitButton = h('button', { type: 'submit', class: 'homey-button-primary-full' }, text);
   const message = h('div', {});
+  const setBusy = (isBusy) => {
+    setDisabled(submitButton, isBusy);
+    submitButton.classList.toggle('is-loading', isBusy);
+  };
   return h('form', {
+    class: 'homey-form',
     onsubmit: async (event) => {
       event.preventDefault();
       if (submitButton.disabled) return;
-      submitButton.disabled = true;
-      submitButton.textContent = t('pair.busy');
+      setBusy(true);
       message.replaceChildren();
       try {
         await action();
@@ -105,8 +124,7 @@ function form(fields, { text, action }) {
         message.replaceChildren(h('div', { class: 'vb-error', role: 'alert' }, error.message));
         if (error.newKey) message.append(keyNotice(error.newKey));
       } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = text;
+        setBusy(false);
       }
     },
   }, fields, message, submitButton);
@@ -132,16 +150,15 @@ function showArrangement(next) {
   const isPreset = (tilesX, tilesY) => VB.NOTE_ARRAY_PRESETS.some((preset) => preset.tilesX === tilesX && preset.tilesY === tilesY);
   let { tilesX, tilesY } = context.tilesX * context.tilesY > 1 ? context : VB.NOTE_ARRAY_PRESETS[0];
 
-  const map = (x, y) => h('span', { class: 'vb-map', style: `display:grid;grid-template-columns:repeat(${x},16px);justify-content:center;opacity:1;background:none` },
-    Array.from({ length: x * y }, () => h('span', { style: 'height:7px' })));
+  const map = (x, y) => h('div', { class: 'vb-map', style: `grid-template-columns:repeat(${x},16px)` },
+    Array.from({ length: x * y }, () => h('span', {})));
   const options = h('div', { class: 'vb-options' });
-  const across = h('input', {
-    id: 'vb-across', type: 'number', min: 1, max: context.maxTiles, value: tilesX, inputmode: 'numeric',
+  const numberInput = (id, value) => textInput(id, {
+    type: 'number', min: 1, max: context.maxTiles, value, inputmode: 'numeric',
   });
-  const down = h('input', {
-    id: 'vb-down', type: 'number', min: 1, max: context.maxTiles, value: tilesY, inputmode: 'numeric',
-  });
-  const size = h('p', { class: 'vb-intro' });
+  const across = numberInput('vb-across', tilesX);
+  const down = numberInput('vb-down', tilesY);
+  const size = h('p', { class: 'vb-quiet' });
   const update = () => {
     options.replaceChildren(...VB.NOTE_ARRAY_PRESETS.map((preset) => {
       const isSelected = preset.tilesX === tilesX && preset.tilesY === tilesY;
@@ -176,8 +193,8 @@ function showArrangement(next) {
       options,
       h('details', { class: 'vb-help', open: !isPreset(tilesX, tilesY) }, [
         h('summary', {}, t('pair.arrange.other')),
-        h('div', { class: 'vb-field' }, h('label', { for: 'vb-across' }, t('pair.arrange.across')), across),
-        h('div', { class: 'vb-field' }, h('label', { for: 'vb-down' }, t('pair.arrange.down')), down),
+        field('vb-across', t('pair.arrange.across'), across),
+        field('vb-down', t('pair.arrange.down'), down),
       ]),
       size,
     ], {
@@ -229,12 +246,8 @@ function showLocal({ keepTile = false } = {}) {
   }
   const { row, col } = state.tile;
   const current = context.tiles.find((tile) => tile.row === row && tile.col === col);
-  const host = h('input', {
-    id: 'vb-host', type: 'text', value: current?.host ?? '', placeholder: '192.168.1.20', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
-  });
-  const key = h('input', {
-    id: 'vb-key', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: current ? t('pair.local.key_known') : '',
-  });
+  const host = textInput('vb-host', { value: current?.host ?? '', placeholder: '192.168.1.20' });
+  const key = textInput('vb-key', { placeholder: current ? t('pair.local.key_known') : null });
 
   const list = h('div', {});
   const isTaken = (address) => context.tiles.some((tile) => tile.host === address && !(tile.row === row && tile.col === col));
@@ -266,7 +279,7 @@ function showLocal({ keepTile = false } = {}) {
         ]));
       }),
       ...(state.boards.length === 0 ? [h('p', { class: 'vb-busy' }, t('pair.local.none_found'))] : []),
-      h('p', {}, button(t('pair.local.search_again'), () => search(update), 'is-small')),
+      h('p', {}, smallButton(t('pair.local.search_again'), () => search(update))),
     );
   };
   host.addEventListener('input', () => state.boards && update());
@@ -297,8 +310,8 @@ function showLocal({ keepTile = false } = {}) {
     help(t('pair.local.help'), ['pair.local.help_1', 'pair.local.help_2', 'pair.local.help_3', 'pair.local.help_4'], LOCAL_API_URL, !current && context.tiles.length === 0),
     list,
     form([
-      h('div', { class: 'vb-field' }, h('label', { for: 'vb-host' }, t('pair.local.host')), host),
-      h('div', { class: 'vb-field' }, h('label', { for: 'vb-key' }, t('pair.local.key')), key, h('small', {}, t('pair.local.key_hint'))),
+      field('vb-host', t('pair.local.host'), host),
+      field('vb-key', t('pair.local.key'), key, t('pair.local.key_hint')),
     ], {
       text: t('pair.connect'),
       action: async () => {
@@ -323,14 +336,12 @@ function showLocal({ keepTile = false } = {}) {
 
 function showCloud() {
   const { context } = state;
-  const token = h('input', {
-    id: 'vb-token', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
-  });
+  const token = textInput('vb-token');
   show(
     heading(t('pair.cloud.title'), t(isArray() ? 'pair.cloud.text_array' : 'pair.cloud.text')),
     help(t('pair.cloud.help'), ['pair.cloud.help_1', 'pair.cloud.help_2', 'pair.cloud.help_3'], TOKEN_URL, !context.hasCloud),
     form([
-      h('div', { class: 'vb-field' }, h('label', { for: 'vb-token' }, t('pair.cloud.token')), token),
+      field('vb-token', t('pair.cloud.token'), token),
     ], {
       text: t('pair.connect'),
       action: async () => {
@@ -375,11 +386,14 @@ function showFinish() {
       h('strong', {}, t(`pair.choose.${kind}`)),
       h('small', {}, isConnected ? `✓ ${details}` : t(`pair.finish.${kind}_missing`)),
     ]),
-    h('div', {}, button(t(isConnected ? 'pair.finish.change' : 'pair.finish.set_up'), setUp, 'is-small')),
-  ]), isConnected && isBoth && h('p', { style: 'margin:10px 0 0' }, button(t('pair.finish.remove'), async () => {
-    Object.assign(context, await ask('forget', { connection: kind }));
-    showFinish();
-  }, 'is-small')));
+    h('div', { class: 'vb-buttons' }, [
+      isConnected && isBoth && smallButton(t('pair.finish.remove'), async () => {
+        Object.assign(context, await ask('forget', { connection: kind }));
+        showFinish();
+      }),
+      smallButton(t(isConnected ? 'pair.finish.change' : 'pair.finish.set_up'), setUp),
+    ]),
+  ]));
 
   const localDetails = context.tiles.length > 1
     ? t('pair.finish.notes', { count: context.tiles.length })
@@ -389,9 +403,12 @@ function showFinish() {
     else showLocal();
   };
 
+  const grid = getPreview();
+  const isShown = !context.isRepair && grid !== null;
   const preview = h('div', {});
   const view = new BoardView(preview);
   const drawPreview = () => {
+    if (!isShown) return;
     view.setBoard({
       rows: context.tilesY * context.tileRows,
       cols: context.tilesX * context.tileCols,
@@ -400,59 +417,57 @@ function showFinish() {
       boardColor: state.boardColor,
       heart: context.model !== 'flagship' || state.specialFlap === 'heart',
     });
-    view.setGrid(getPreview(), { animate: false });
+    view.setGrid(grid, { animate: false });
   };
 
-  const choice = (name, values, onchange) => h('div', { class: 'vb-swatches' }, values.map(({ id, text, color }) => h('label', {}, [
-    h('input', {
-      type: 'radio', name, value: id, checked: state[name] === id, onchange: () => {
-        state[name] = id;
-        onchange?.();
-      },
-    }),
-    color && h('i', { style: `background:${color}` }),
-    text,
-  ])));
+  const choice = (key, title, values, { hint = null, onchange = null } = {}) => h('div', { class: 'homey-form-group' }, [
+    h('fieldset', { class: 'homey-form-radio-set' }, [
+      h('legend', { class: 'homey-form-radio-set-title' }, title),
+      values.map(({ id, text }) => h('label', { class: 'homey-form-radio' }, [
+        h('input', {
+          class: 'homey-form-radio-input', type: 'radio', name: key, value: id, checked: state[key] === id, onchange: () => {
+            state[key] = id;
+            onchange?.();
+          },
+        }),
+        h('span', { class: 'homey-form-radio-checkmark' }),
+        h('span', { class: 'homey-form-radio-text' }, text),
+      ])),
+    ]),
+    hint && h('small', { class: 'vb-hint' }, hint),
+  ]);
 
-  const name = h('input', {
-    id: 'vb-name', type: 'text', value: state.name || context.name, maxlength: 60, oninput: () => {
+  const name = textInput('vb-name', {
+    value: state.name || context.name, maxlength: 60, autocapitalize: 'sentences', oninput: () => {
       state.name = name.value;
     },
   });
 
   show(
-    context.isRepair ? heading(t('pair.repair.title'), t('pair.repair.text')) : heading(t('pair.finish.title'), t('pair.finish.text')),
-    !context.isRepair && h('div', { class: 'vb-preview' }, preview),
+    context.isRepair ? heading(t('pair.repair.title'), t('pair.repair.text')) : heading(t('pair.finish.title'), isShown && t('pair.finish.text')),
+    isShown && h('div', { class: 'vb-preview' }, preview),
     state.newKeys.map(keyNotice),
     form([
       !context.isRepair && [
-        h('div', { class: 'vb-field' }, h('label', { for: 'vb-name' }, t('pair.finish.name')), name),
-        h('div', { class: 'vb-field' }, h('label', {}, t('pair.finish.color')), choice('boardColor', [
-          { id: 'black', text: t('pair.finish.black'), color: '#1b1c1e' },
-          { id: 'white', text: t('pair.finish.white'), color: '#ffffff' },
-        ], drawPreview)),
-        context.model === 'flagship' && h('div', { class: 'vb-field' }, [
-          h('label', {}, t('pair.finish.flap')),
-          choice('specialFlap', [
-            { id: 'degree', text: `° ${t('pair.finish.degree')}` },
-            { id: 'heart', text: `♥ ${t('pair.finish.heart')}` },
-          ], drawPreview),
-          h('small', {}, t('pair.finish.flap_hint')),
-        ]),
+        field('vb-name', t('pair.finish.name'), name),
+        choice('boardColor', t('pair.finish.color'), [
+          { id: 'black', text: t('pair.finish.black') },
+          { id: 'white', text: t('pair.finish.white') },
+        ], { onchange: drawPreview }),
+        context.model === 'flagship' && choice('specialFlap', t('pair.finish.flap'), [
+          { id: 'degree', text: `${t('pair.finish.degree')} °` },
+          { id: 'heart', text: `${t('pair.finish.heart')} ♥` },
+        ], { hint: t('pair.finish.flap_hint'), onchange: drawPreview }),
       ],
-      h('div', { class: 'vb-section' }, [
-        h('p', {}, h('strong', {}, t('pair.finish.connections'))),
+      h('div', { class: 'homey-form-group' }, [
+        h('p', { class: 'homey-form-label' }, t('pair.finish.connections')),
         card('local', hasLocal, localDetails, setUpLocal),
         card('cloud', context.hasCloud, t('pair.finish.connected'), showCloud),
-        isBoth && h('div', { class: 'vb-field' }, [
-          h('label', {}, t('pair.finish.preferred')),
-          choice('connection', [
-            { id: 'local', text: t('pair.choose.local') },
-            { id: 'cloud', text: t('pair.choose.cloud') },
-          ]),
-          h('small', {}, t('pair.finish.preferred_hint')),
-        ]),
       ]),
+      isBoth && choice('connection', t('pair.finish.preferred'), [
+        { id: 'local', text: t('pair.choose.local') },
+        { id: 'cloud', text: t('pair.choose.cloud') },
+      ], { hint: t('pair.finish.preferred_hint') }),
     ], {
       text: t(context.isRepair ? 'pair.save' : 'pair.finish.add'),
       action: async () => {
@@ -464,7 +479,7 @@ function showFinish() {
       },
     }),
   );
-  if (!context.isRepair) drawPreview();
+  drawPreview();
 }
 
 async function start() {

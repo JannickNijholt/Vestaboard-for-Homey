@@ -89,7 +89,8 @@
       "host": "IP-adres",
       "key": "Activatiecode of sleutel",
       "key_known": "Laat leeg om de huidige sleutel te houden",
-      "key_hint": "Homey bewaart de sleutel alleen op je eigen Homey."
+      "key_hint": "Homey bewaart de sleutel alleen op je eigen Homey.",
+      "invalid_key": "Deze code of sleutel klopt niet. Controleer of je hem helemaal hebt gekopieerd."
     },
     "new_key": {
       "title": "Bewaar deze sleutel",
@@ -105,7 +106,8 @@
       "help_1": "Log in op {link}.",
       "help_2": "Open de instellingen van je bord en ga naar API.",
       "help_3": "Maak een token aan, kopieer het en plak het hieronder.",
-      "token": "Token"
+      "token": "Token",
+      "invalid_token": "Dit token klopt niet. Controleer of je het helemaal hebt gekopieerd."
     },
     "finish": {
       "title": "Bijna klaar",

@@ -1264,7 +1264,7 @@
       "id": "flagship",
       "settings": [
         {
-          "id": "connection",
+          "id": "group_connection",
           "type": "group",
           "label": {
             "en": "Connection",
@@ -1374,7 +1374,7 @@
           ]
         },
         {
-          "id": "messages",
+          "id": "group_messages",
           "type": "group",
           "label": {
             "en": "Messages",
@@ -1555,7 +1555,7 @@
           ]
         },
         {
-          "id": "board_flagship",
+          "id": "group_board_flagship",
           "type": "group",
           "label": {
             "en": "Board",
@@ -1623,7 +1623,7 @@
           ]
         },
         {
-          "id": "quiet",
+          "id": "group_quiet",
           "type": "group",
           "label": {
             "en": "Quiet hours",
@@ -1664,7 +1664,7 @@
           ]
         },
         {
-          "id": "override",
+          "id": "group_override",
           "type": "group",
           "label": {
             "en": "Settings in the Vestaboard app",
@@ -1743,7 +1743,7 @@
       "id": "note",
       "settings": [
         {
-          "id": "connection",
+          "id": "group_connection",
           "type": "group",
           "label": {
             "en": "Connection",
@@ -1853,7 +1853,7 @@
           ]
         },
         {
-          "id": "messages",
+          "id": "group_messages",
           "type": "group",
           "label": {
             "en": "Messages",
@@ -2034,7 +2034,7 @@
           ]
         },
         {
-          "id": "board",
+          "id": "group_board",
           "type": "group",
           "label": {
             "en": "Board",
@@ -2073,7 +2073,7 @@
           ]
         },
         {
-          "id": "quiet",
+          "id": "group_quiet",
           "type": "group",
           "label": {
             "en": "Quiet hours",
@@ -2114,7 +2114,7 @@
           ]
         },
         {
-          "id": "override",
+          "id": "group_override",
           "type": "group",
           "label": {
             "en": "Settings in the Vestaboard app",
@@ -2193,7 +2193,7 @@
       "id": "note-array",
       "settings": [
         {
-          "id": "connection_array",
+          "id": "group_connection_array",
           "type": "group",
           "label": {
             "en": "Connection",
@@ -2299,7 +2299,7 @@
           ]
         },
         {
-          "id": "messages",
+          "id": "group_messages",
           "type": "group",
           "label": {
             "en": "Messages",
@@ -2480,7 +2480,7 @@
           ]
         },
         {
-          "id": "board",
+          "id": "group_board",
           "type": "group",
           "label": {
             "en": "Board",
@@ -2519,7 +2519,7 @@
           ]
         },
         {
-          "id": "quiet",
+          "id": "group_quiet",
           "type": "group",
           "label": {
             "en": "Quiet hours",
@@ -2560,7 +2560,7 @@
           ]
         },
         {
-          "id": "override",
+          "id": "group_override",
           "type": "group",
           "label": {
             "en": "Settings in the Vestaboard app",

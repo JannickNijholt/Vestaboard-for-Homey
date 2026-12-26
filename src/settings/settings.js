@@ -69,13 +69,13 @@ function renderDesigns() {
       drawBoard(design.grid, getLook({ rows, cols })),
       h('h3', {}, `${design.name} `, h('small', {}, `${cols} × ${rows}`)),
       h('div', { class: 'links' }, [
-        h('button', { type: 'button', onclick: () => openEditor(design) }, t('settings.edit')),
-        h('button', { type: 'button', onclick: () => openEditor({ name: t('settings.copy_of', { name: design.name }), grid: design.grid }) }, t('settings.duplicate')),
-        h('button', { type: 'button', class: 'is-danger', onclick: () => removeDesign(design) }, t('settings.delete')),
         usable.length > 0 && h('button', {
           type: 'button', onclick: () => showOnBoard(design, target ? target.value : usable[0].id),
         }, t('settings.show')),
         target,
+        h('button', { type: 'button', onclick: () => openEditor(design) }, t('settings.edit')),
+        h('button', { type: 'button', onclick: () => openEditor({ name: t('settings.copy_of', { name: design.name }), grid: design.grid }) }, t('settings.duplicate')),
+        h('button', { type: 'button', class: 'is-danger', onclick: () => removeDesign(design) }, t('settings.delete')),
       ]),
     ]);
   }));
@@ -136,9 +136,10 @@ function openEditor({ id, name, grid }) {
   find('editor-error').hidden = true;
   renderSizes(size);
   setCanvas(grid);
-  selectTool('text', { focus: false });
   find('overview').hidden = true;
   find('editor').hidden = false;
+  // On a phone the keyboard would cover the page
+  selectTool('text', { focus: window.matchMedia('(hover: hover)').matches });
   window.scrollTo(0, 0);
 }
 
@@ -172,7 +173,7 @@ function setCanvas(grid) {
   state.cursor.row = Math.min(state.cursor.row, rows - 1);
   state.cursor.col = Math.min(state.cursor.col, cols - 1);
   drawCursor();
-  find('undo').disabled = state.undo.length === 0;
+  setDisabled(find('undo'), state.undo.length === 0);
 }
 
 function drawCursor() {
@@ -185,7 +186,7 @@ function remember() {
   state.undo.push(VB.cloneGrid(canvas.shown));
   if (state.undo.length > MAX_UNDO) state.undo.shift();
   state.isDirty = true;
-  find('undo').disabled = false;
+  setDisabled(find('undo'), false);
 }
 
 function selectTool(tool, { focus = true } = {}) {
@@ -194,7 +195,7 @@ function selectTool(tool, { focus = true } = {}) {
   find('tool-erase').classList.toggle('is-selected', tool === 'erase');
   find('palette').childNodes.forEach((button) => button.classList.toggle('is-selected', Number(button.dataset.code) === tool));
   find('tool-hint').textContent = t(tool === 'text' ? 'settings.hint_text' : 'settings.hint_paint');
-  find('fill').disabled = tool === 'text';
+  setDisabled(find('fill'), tool === 'text');
   drawCursor();
   if (tool === 'text' && focus) find('typing').focus({ preventScroll: true });
 }
@@ -301,7 +302,7 @@ function setUpDrawing() {
 async function save() {
   const error = find('editor-error');
   error.hidden = true;
-  find('save').disabled = true;
+  setDisabled(find('save'), true);
   try {
     await api('POST', '/designs', { id: state.design.id, name: find('name').value, grid: canvas.shown });
     await load();
@@ -310,7 +311,7 @@ async function save() {
     error.textContent = failure.message;
     error.hidden = false;
   } finally {
-    find('save').disabled = false;
+    setDisabled(find('save'), false);
   }
 }
 
