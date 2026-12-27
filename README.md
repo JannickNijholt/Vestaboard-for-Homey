@@ -97,7 +97,7 @@ npm run validate     # what the Homey App Store checks
 - `src/` has the views. `npm run build` turns each into one HTML file, as Homey doesn't reliably load separate scripts there.
 - `.homeycompose/` and the `*.compose.json` files make up `app.json`. Don't edit that one.
 - `npm run build:assets` draws the icons and pictures. `node scripts/build-glyphs.js` draws the characters for the picture of the board. Both need the Inter font.
-- `RANDOM_DAYS=5000 node --test test/board-engine.random.test.js` puts the board engine through more random days: slow boards, lost answers, restarts and quiet hours.
+- `RANDOM_DAYS=5000 node --test test/*.random.test.js` puts the board engine through more random days: slow boards, lost answers, restarts and quiet hours.
 - `npm run test:oracle` compares the layout with the one of Vestaboard itself, over the internet.
 - TypeScript only checks the code. It is installed as `tsc`, because the Homey CLI wants to compile every app that has a dependency named `typescript`.
 

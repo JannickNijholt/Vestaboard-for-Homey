@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Puts the board engine through random days: slow boards, lost answers, quiet
+ * Puts the board engine through random days: slow boards, lost messages, quiet
  * hours, restarts, and people who use the board from elsewhere. In the end the
  * board has to show the last message that was meant to last.
  *
@@ -13,6 +13,7 @@ const { BoardEngine } = require('../lib/board-engine');
 const { VestaboardError, ErrorCode } = require('../lib/errors');
 const { createGrid } = require('../lib/grid');
 const { FakeClock } = require('./helpers/fake-clock');
+const { createPicker } = require('./helpers/random');
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -20,22 +21,10 @@ const HOUR = 60 * MINUTE;
 const SIZE = { rows: 1, cols: 2 };
 const FIRST_MESSAGE = 1;
 
-/** The same numbers for the same seed (mulberry32). */
-function createRandom(seed) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6D2B79F5) | 0;
-    let value = Math.imul(state ^ (state >>> 15), 1 | state);
-    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
-    return ((value ^ (value >>> 14)) >>> 0) / 2 ** 32;
-  };
-}
-
 class RandomDay {
 
   constructor(seed) {
-    const random = createRandom(seed);
-    this.pick = (...options) => options[Math.floor(random() * options.length)];
+    this.pick = createPicker(seed);
     this.clock = new FakeClock();
     this.via = this.pick('local', 'cloud');
     this.story = [`Day ${seed}, ${this.via}`];
@@ -43,7 +32,8 @@ class RandomDay {
     this.pending = 0;
     this.quietUntil = null;
     this.isOffline = false;
-    this.losesAnswer = false;
+    /** @type {'answer'|'message'|null} What gets lost the next time. */
+    this.loses = null;
     this.lastWrite = -Infinity;
     this.state = null;
     this.show(FIRST_MESSAGE);
@@ -95,13 +85,15 @@ class RandomDay {
     const wait = this.via === 'cloud' ? this.lastWrite + 15 * SECOND - this.clock.now() : 0;
     if (wait > 0) throw new VestaboardError(ErrorCode.RATE_LIMITED, 'Too soon', { retryAfter: wait });
     this.lastWrite = this.clock.now();
+    const { loses } = this;
+    this.loses = null;
     const [[code]] = grid;
-    this.show(code);
-    this.seen.add(code);
-    this.tell('  board:', code, this.losesAnswer ? 'but the answer gets lost' : '');
-    const { losesAnswer } = this;
-    this.losesAnswer = false;
-    if (losesAnswer) throw new VestaboardError(ErrorCode.TIMEOUT, 'No answer', { sent: true });
+    this.tell('  board:', code, loses ? `but the ${loses} gets lost` : '');
+    if (loses !== 'message') {
+      this.show(code);
+      this.seen.add(code);
+    }
+    if (loses) throw new VestaboardError(ErrorCode.TIMEOUT, 'No answer', { sent: true });
     return this.answer({});
   }
 
@@ -204,7 +196,7 @@ class RandomDay {
         this.tell('online');
       },
       lose: () => {
-        this.losesAnswer = true;
+        this.loses = pick('answer', 'message');
       },
       quiet: () => {
         const isQuiet = this.quietUntil !== null && clock.now() < this.quietUntil;
@@ -212,13 +204,22 @@ class RandomDay {
         this.tell(isQuiet ? 'quiet hours off' : 'quiet hours');
         engine.reconsider();
       },
+      clock: () => {
+        const ms = pick(-HOUR, -5 * SECOND, 5 * SECOND, HOUR);
+        this.tell('clock changes by', ms / SECOND, 'seconds');
+        clock.time += ms;
+        this.lastWrite += ms;
+        clock.timers.forEach((timer) => {
+          timer.at += ms;
+        });
+      },
       restart: () => this.restart(),
       time: () => this.pass(pick(SECOND, SECOND, 6 * SECOND, 20 * SECOND, MINUTE, 10 * MINUTE)),
       poll: () => this.poll(),
     };
     await events[pick(
       'lasting', 'lasting', 'urgent', 'temporary', 'temporary', 'temporary', 'end', 'elsewhere', 'offline',
-      'online', 'online', 'lose', 'quiet', 'restart', 'time', 'time', 'time', 'time', 'poll',
+      'online', 'online', 'lose', 'quiet', 'clock', 'restart', 'time', 'time', 'time', 'time', 'poll',
     )]();
     await FakeClock.settle(10);
   }
@@ -230,7 +231,7 @@ class RandomDay {
     for (let i = 0; i < 18; i++) await this.next();
 
     this.tell('all is well again');
-    Object.assign(this, { isOffline: false, losesAnswer: false, quietUntil: null });
+    Object.assign(this, { isOffline: false, loses: null, quietUntil: null });
     this.engine.reconsider();
     await this.pass(5 * MINUTE);
     for (let i = 0; i < 15; i++) {

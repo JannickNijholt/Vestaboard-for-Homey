@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const { createGrid, gridsEqual } = require('../lib/grid');
 const { createGeometry } = require('../lib/models');
 const { layoutText } = require('../lib/layout');
-const { request } = require('../lib/http');
+const { request: httpRequest } = require('../lib/http');
+const { ErrorCode, VestaboardError } = require('../lib/errors');
 const {
   LocalTransport, LocalBoard, connectLocalBoard, normalizeHost,
 } = require('../lib/transports/local');
@@ -132,7 +133,7 @@ describe('local', () => {
 
   test('does not repeat a message that may have arrived', async () => {
     board.intercept = () => ({ status: 0, hang: true });
-    const impatient = (url, options) => request(url, { ...options, timeout: 100 });
+    const impatient = (url, options) => httpRequest(url, { ...options, timeout: 100 });
     await assert.rejects(transport({ request: impatient }).write(createGrid(6, 22)), (/** @type {any} */ error) => {
       assert.equal(error.code, 'timeout');
       assert.equal(error.sent, true);
@@ -251,6 +252,28 @@ describe('local Note Array', () => {
     }
   });
 
+  test('still knows what a Note showed after many messages', async () => {
+    let missed = await missMessage();
+    for (let code = 7; code < 20; code++) {
+      ({ missed } = await array.write(createGrid(6, 30, code), { expected: createGrid(6, 30, code - 1), missed }));
+    }
+    assert.deepEqual(missed[0].before.map(([[code]]) => code), [5, 15, 16, 17, 18]);
+    await notes[3].start();
+    await array.read({ expected: createGrid(6, 30, 19), missed });
+    assert.equal(gridsEqual(notes[3].grid, createGrid(3, 15, 19)), true);
+  });
+
+  test('updates a Note of which it never knew what it showed', async () => {
+    notes[3].grid = createGrid(3, 15, 9);
+    await notes[3].stop();
+    let { missed } = await array.write(createGrid(6, 30, 1));
+    ({ missed } = await array.write(createGrid(6, 30, 2), { expected: createGrid(6, 30, 1), missed }));
+    assert.deepEqual(missed[0].before, []);
+    await notes[3].start();
+    await array.read({ expected: createGrid(6, 30, 2), missed });
+    assert.equal(gridsEqual(notes[3].grid, createGrid(3, 15, 2)), true);
+  });
+
   test('tries again when a Note fails to catch up', async () => {
     const expected = createGrid(6, 30, 6);
     const missed = await missMessage();
@@ -265,6 +288,23 @@ describe('local Note Array', () => {
   test('sees a board that was cleared through the cloud as empty', async () => {
     notes[3].grid[2][14] = 70;
     assert.equal(gridsEqual((await array.read()).grid, createGrid(6, 30)), true);
+  });
+
+  test('looks whether a Note has the message when its answer is lost', async () => {
+    // Two have it, one doesn't, and one is off
+    const request = /** @type {typeof httpRequest} */ (async (url, options) => {
+      const response = await httpRequest(url, options);
+      const isLost = options?.method === 'POST' && !url.includes(notes[2].host);
+      if (isLost) throw new VestaboardError(ErrorCode.TIMEOUT, 'No answer', { sent: true });
+      return response;
+    });
+    array.tiles.forEach((tile) => {
+      tile.board.request = request;
+    });
+    notes[2].intercept = ({ method }) => (method === 'POST' ? { status: 500, body: 'Busy' } : undefined);
+    await notes[3].stop();
+    const { missed } = await array.write(createGrid(6, 30, 6), { expected: createGrid(6, 30) });
+    assert.deepEqual(missed.map(({ row, col }) => [row, col]).sort(), [[1, 0], [1, 1]]);
   });
 
   test('fails when no Note answers', async () => {
@@ -322,6 +362,8 @@ describe('cloud', () => {
     assert.equal(board.grid[0][0], 2);
     // Not for an hour when the clock is set back
     time -= 3600 * 1000;
+    await assert.rejects(cloud.write(createGrid(6, 22, 3)), hasCode('rate_limited'));
+    time += 15000;
     await cloud.write(createGrid(6, 22, 3));
     assert.equal(board.grid[0][0], 3);
   });

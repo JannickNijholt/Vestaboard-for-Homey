@@ -511,10 +511,11 @@ describe('board engine', () => {
     });
 
     test('ignores what doesn\'t fit this board', async () => {
-      for (const saved of [{ shown: [[1]] }, { base: { grid: 'x' } }, 'nonsense', { temporary: {} }, {}]) {
+      for (const saved of [{ shown: [[1]] }, { base: { grid: 'x' } }, 'nonsense', { temporary: {} }, {}, { missed: [{ row: 0, col: 0, before: null }] }]) {
         create(null, /** @type {any} */ (saved));
         assert.equal(engine.shown, null);
         assert.equal(engine.isTemporary, false);
+        assert.deepEqual(engine.missed, []);
       }
     });
   });
@@ -737,6 +738,45 @@ describe('board engine', () => {
       await assert.rejects(engine.show(fill(3)), lost);
       assert.deepEqual(engine.base?.grid, fill(2));
     });
+  });
+
+  test('keeps trying when neither the message nor its answer arrives', async () => {
+    await engine.show(fill(2));
+    await engine.show(fill(5), { duration: MINUTE });
+    const { read, write } = board;
+    board.write = async () => {
+      throw new VestaboardError(ErrorCode.TIMEOUT, 'no answer', { sent: true });
+    };
+    // Looking at the board takes longer than turning its flaps
+    board.read = async () => {
+      clock.time += 6 * SECOND;
+      return read.call(board, {});
+    };
+    await clock.advance(MINUTE + SECOND);
+    assert.equal(engine.dirty, true);
+    Object.assign(board, { read, write });
+    await clock.advance(MINUTE);
+    assert.deepEqual(board.codes, [2, 5, 2]);
+  });
+
+  test('clears a temporary message that was followed by one that never came', async () => {
+    create('cloud');
+    board.grid = null;
+    await engine.show(fill(5), { duration: HOUR });
+    assert.equal(await engine.show(fill(6), { duration: HOUR }), 'queued');
+    await engine.endTemporary();
+    await clock.advance(MINUTE);
+    assert.deepEqual(board.codes, [5, 0]);
+  });
+
+  test('sends nothing when a temporary message ends before it was shown', async () => {
+    create('cloud');
+    await engine.show(fill(2));
+    assert.equal(await engine.show(fill(6), { duration: HOUR }), 'queued');
+    assert.equal(await engine.endTemporary(), true);
+    await clock.advance(HOUR);
+    assert.deepEqual(board.codes, [2]);
+    assert.equal(clock.timers.size, 0);
   });
 
   test('only tells about temporary messages that were shown', async () => {
