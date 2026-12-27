@@ -153,8 +153,13 @@
   "editor": {
     "canvas": "Drawing area",
     "text": "Type",
+    "emoji": "Emoji",
+    "emoji_flap": "On a single flap",
+    "emoji_text": "Smileys made of characters",
+    "emoji_drawing": "Drawings made of colored flaps",
     "erase": "Erase",
     "hint_text": "Tap a spot and type. Use a color to draw.",
+    "hint_emoji": "Tap a spot and choose an emoji.",
     "hint_paint": "Tap or drag to draw.",
     "undo": "Undo",
     "fill": "Fill",

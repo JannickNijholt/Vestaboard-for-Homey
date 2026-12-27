@@ -86,6 +86,7 @@ function render({ animate = true } = {}) {
   find('entry').hidden = isEditing;
   find('tools').hidden = !state.isWriting && !isEditing;
   find('chips').hidden = isEditing;
+  find('chip-heart').hidden = !board.heart;
   editor.toolbar.hidden = !isEditing;
   ['undo', 'wipe', 'send-board'].forEach((id) => {
     find(id).hidden = !isEditing;
@@ -137,14 +138,24 @@ function stopWriting() {
   find('text').blur();
 }
 
+/** The flap to go on with after a text, with a space in between. */
+function findEnd(grid) {
+  const row = grid.findLastIndex((line) => line.some((code) => code !== VB.BLANK));
+  if (row < 0) return {};
+  const col = grid[row].findLastIndex((code) => code !== VB.BLANK);
+  return { row, col: Math.min(col + 2, grid[row].length - 1) };
+}
+
 /** Write on the board itself, going on with what it shows or with the text so far. */
-function startEditing(position) {
+function startEditing(position, tool = 'text') {
   const { board } = state;
   if (state.isEditing || state.isBusy || !board || Homey.getSettings().controls === false) return;
-  const grid = getDraft()?.grid ?? board.grid ?? VB.createGrid(board.rows, board.cols);
+  const draft = getDraft()?.grid;
+  const grid = draft ?? board.grid ?? VB.createGrid(board.rows, board.cols);
   stopWriting();
   state.isEditing = true;
-  editor.open(grid, position);
+  editor.open(grid, { ...(draft && findEnd(draft)), ...position, focus: tool === 'text' });
+  if (tool !== 'text') editor.select(tool);
   loadDesigns();
 }
 
@@ -202,7 +213,15 @@ function setUpControls() {
     editor.select('text');
   });
 
-  find('chips').append(...EDITOR_COLORS.map((color) => h('button', {
+  find('chips').append(h('button', {
+    type: 'button', class: 'is-emoji', 'aria-label': t('editor.emoji'), title: t('editor.emoji'), onclick: () => startEditing({}, 'emoji'),
+  }, '🙂'), h('button', {
+    type: 'button',
+    id: 'chip-heart',
+    'aria-label': '❤',
+    onpointerdown: (event) => event.preventDefault(),
+    onclick: () => insert('❤️'),
+  }, '♥'), ...EDITOR_COLORS.map((color) => h('button', {
     type: 'button',
     'aria-label': t(`colors.${color}`),
     style: `background:${VB.CHIP_COLORS[VB.CHIP[color]]}`,

@@ -352,6 +352,92 @@ describe('views', () => {
       await page.close();
     });
 
+    it('puts emoji on the board', async () => {
+      const board = await createBoard();
+      const { page } = await write(board, 1, 3);
+      await page.keyboard.type('hi ');
+      await page.getByRole('button', { name: 'Emoji' }).last().click();
+      await page.getByText('Tap a spot and choose an emoji').waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement.className === 'vb-typing'), false, 'puts the keyboard away');
+      await page.getByRole('button', { name: '😀' }).click();
+      assert.equal(await line(page, 1), '   HI :D              ');
+      // The last lines and columns, where the drawing doesn't fit
+      await tap(page, page.locator('#board'), 5, 21);
+      await page.getByRole('button', { name: '🇳🇱' }).click();
+      await tap(page, page.locator('#board'), 0, 9);
+      await page.getByRole('button', { name: '🌙' }).click();
+      await page.getByRole('button', { name: '❌' }).click();
+      await page.click('#undo');
+      await page.getByRole('button', { name: 'Type' }).click();
+      assert.equal(await page.locator('.vb-emoji').isVisible(), false);
+      await page.keyboard.type('zz');
+      await page.click('#send-board');
+      await waitFor(() => board.grid[5][21] === CHIP.blue);
+      assert.deepEqual(board.grid.slice(3).map((row) => row.slice(16)), [CHIP.red, CHIP.white, CHIP.blue].map((code) => [0, code, code, code, code, code]));
+      assert.deepEqual(board.grid[0].slice(9, 15), [0, CHIP.yellow, CHIP.yellow, 0, 26, 26]);
+      assert.deepEqual(board.grid[1].slice(9, 13), [CHIP.yellow, CHIP.yellow, 0, 0]);
+      await page.close();
+    });
+
+    it('has the heart of the board on a single flap', async () => {
+      const board = await createBoard({ rows: 3, cols: 15 });
+      const device = await homey.addDevice('note', {
+        name: 'Note', data: { id: 'note' }, store: { tiles: [{ row: 0, col: 0, host: board.host, key: board.key, mac: null }] },
+      });
+      await device.engine.sync();
+      const { page } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await page.click('#edit');
+      await page.locator('[data-tool=emoji]').click();
+      const symbols = page.locator('.vb-symbols');
+      await symbols.getByRole('button', { name: '❤' }).click();
+      await symbols.getByRole('button', { name: '🟩' }).click();
+      await symbols.getByRole('button', { name: '❤' }).click();
+      await page.click('#send-board');
+      await waitFor(() => board.grid[0][2] === 62);
+      assert.deepEqual(board.grid[0].slice(0, 4), [62, CHIP.green, 62, 0]);
+
+      await page.click('#text');
+      await page.locator('#chip-heart').click();
+      assert.equal(await page.inputValue('#text'), '❤️');
+      assert.equal(await page.locator('.vb-flap.is-heart').count(), 1);
+      await page.close();
+    });
+
+    it('has a degree sign where a board has no heart', async () => {
+      const board = await createBoard();
+      const { page } = await write(board, 0, 0);
+      await page.locator('[data-tool=emoji]').click();
+      await page.locator('.vb-symbols').getByRole('button', { name: '°' }).click();
+      assert.equal((await line(page, 0))[0], '°');
+      assert.equal(await page.locator('#chip-heart').isVisible(), false);
+      await page.close();
+    });
+
+    it('draws an emoji from the keyboard of a phone', async () => {
+      const board = await createBoard();
+      const { page } = await write(board, 0, 0);
+      await page.keyboard.type('hi ');
+      await change(page, [/$/, '🎁']);
+      assert.equal(await page.locator('.vb-flap.is-chip').count(), 15);
+      await page.keyboard.type('x');
+      assert.equal((await line(page, 0)).trimEnd(), 'HI       X');
+      await change(page, [/$/, '🙂']);
+      assert.equal((await line(page, 0)).trimEnd(), 'HI       X:)');
+      await page.close();
+    });
+
+    it('goes from a text to the emoji', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      const { page } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await page.click('#text');
+      await page.keyboard.type('hi');
+      await page.locator('#chips').getByRole('button', { name: 'Emoji' }).click();
+      await page.getByRole('button', { name: '👍' }).click();
+      assert.equal((await flaps(page)).join('').trim(), 'HI +1');
+      await page.close();
+    });
+
     it('stays on the board', async () => {
       const board = await createBoard();
       const { page } = await write(board, 5, 20);

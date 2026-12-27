@@ -47,6 +47,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .vb-tools { margin-top: 2px; }
 .chips { display: flex; gap: 6px; margin-top: 10px; }
 .chips button { flex: 1; height: 30px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 4px; }
+#chip-heart { background: #1b1c1e; color: #da291c; font-size: 18px; line-height: 1; }
+.chips .is-emoji { flex: 1.5; font-size: 18px; line-height: 1; }
 .options { display: flex; gap: 8px; margin-top: 10px; }
 .options select { flex: 1; min-width: 0; }
 .links { display: flex; justify-content: space-between; margin-top: 6px; }

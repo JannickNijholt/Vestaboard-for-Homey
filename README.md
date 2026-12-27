@@ -54,10 +54,12 @@ To change a key or to add the other connection later, choose **Repair** at the d
 
 **Designs.** Draw boards in the settings of the app, or save what a board shows. Use them in Flows and in the widget.
 
-**Writing on the board.** Tap a flap and type: the letters go exactly there, on top of what the board shows. Pick a color to draw, erase what you don't want, and send it right away, for a while or to stay. There are two places for it:
+**Writing on the board.** Tap a flap and type: the letters go exactly there, on top of what the board shows. Pick a color to draw, choose an emoji, erase what you don't want, and send it right away, for a while or to stay. There are two places for it:
 
 - the widget on your dashboard: tap the board;
 - the device: choose **Repair**. Homey doesn't let an app put a text field or a screen of its own on the page of a device, so this is the closest to it.
+
+**Emoji.** The emoji button starts with what fits on a single flap: the heart of a Note or a newer Flagship, and the colors. It also puts smileys on the board as text, and has small drawings of colored flaps: a sun, a cake, a tree and more. Those are three flaps high, so they fit on every board. While you write on the board, an emoji from the keyboard of your phone works as well, if there is a drawing for it.
 
 **Widget.** Shows the board on your dashboard with turning flaps. Besides writing on the board itself, you can type a message that is placed in the middle, choose a design, or clear the board.
 
@@ -76,6 +78,7 @@ Text is placed in the middle, and wraps between words. This also works in a text
 | `\|` | A new line |
 | `{red}` `{orange}` `{yellow}` `{green}` `{blue}` `{violet}` `{white}` `{black}` | A colored flap; the emoji 🟥 🟧 🟨 🟩 🟦 🟪 ⬜ ⬛ work too |
 | `{heart}` or ❤️ | A heart, on a Note and on newer Flagships |
+| 🙂 😀 😉 🙁 👍 and other smileys | `:)` `:D` `;)` `:(` `+1`, as a board has no flaps with emoji |
 | `{degree}` or ° | A degree sign, on older Flagships |
 | `{fill}` | Space that pushes the rest of the line to the side: `Bus 5{fill}8:12` |
 | `{63}` | The flap with this [character code](https://docs.vestaboard.com/docs/charactercodes) |

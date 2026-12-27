@@ -1,4 +1,6 @@
 const EDITOR_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'white', 'black'];
+/** Emoji that become text on a board. */
+const EDITOR_SMILEYS = ['🙂', '😀', '😂', '😉', '😎', '😛', '😮', '😕', '🙁', '😢', '😭', '😍', '👍', '👎'];
 const MAX_UNDO = 50;
 /** How long a message can stay, in minutes; 0 is a message that lasts. */
 const DURATIONS = [0, 1, 5, 15, 60, 240];
@@ -26,7 +28,7 @@ class BoardEditor {
     this.getLook = getLook;
     this.onChange = onChange;
     this.isOpen = false;
-    /** `text`, `erase` or a code to paint with. */
+    /** `text`, `emoji`, `erase` or a code to paint with. */
     this.tool = 'text';
     this.history = [];
     this.moveTo(0, 0);
@@ -49,16 +51,57 @@ class BoardEditor {
       onclick: () => this.select(id),
       ...attributes,
     }, ...children);
-    const eraser = document.createElement('template');
-    eraser.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 19h11M5 14l8-8a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3l-7 7H9l-4-4a1 1 0 0 1 0-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
-    return h('div', { class: 'vb-tools', role: 'toolbar' }, [
-      tool('text', { class: 'vb-tool', 'aria-label': t('editor.text'), title: t('editor.text') }, 'Aa'),
-      h('div', { class: 'vb-palette' }, EDITOR_COLORS.map((color) => tool(VB.CHIP[color], {
-        'aria-label': t(`colors.${color}`),
-        style: `background:${VB.CHIP_COLORS[VB.CHIP[color]]}`,
-      }))),
-      tool('erase', { class: 'vb-tool', 'aria-label': t('editor.erase'), title: t('editor.erase') }, eraser.content),
+    const draw = (path) => {
+      const template = document.createElement('template');
+      template.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${path}</svg>`;
+      return template.content;
+    };
+    this.emoji = h('div', { class: 'vb-emoji', hidden: true });
+    return h('div', {}, [
+      h('div', { class: 'vb-tools', role: 'toolbar' }, [
+        tool('text', { class: 'vb-tool', 'aria-label': t('editor.text'), title: t('editor.text') }, 'Aa'),
+        tool('emoji', { class: 'vb-tool', 'aria-label': t('editor.emoji'), title: t('editor.emoji') }, draw('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.2 4.2 0 0 0 7 0M9 9.5v.4M15 9.5v.4"/>')),
+        h('div', { class: 'vb-palette' }, EDITOR_COLORS.map((color) => tool(VB.CHIP[color], {
+          'aria-label': t(`colors.${color}`),
+          style: `background:${VB.CHIP_COLORS[VB.CHIP[color]]}`,
+        }))),
+        tool('erase', { class: 'vb-tool', 'aria-label': t('editor.erase'), title: t('editor.erase') }, draw('<path d="M8 19h11M5 14l8-8a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3l-7 7H9l-4-4a1 1 0 0 1 0-1z"/>')),
+      ]),
+      this.emoji,
     ]);
+  }
+
+  /** The emoji to choose from: symbols on a single flap first, as only those are really on a board. */
+  fillEmoji() {
+    const { heart } = this.view.board;
+    const choice = (emoji, onclick, ...content) => h('button', { type: 'button', 'aria-label': emoji, onclick }, content);
+    const symbols = [VB.SPECIAL, ...EDITOR_COLORS.map((color) => VB.CHIP[color])];
+    this.emoji.replaceChildren(
+      h('p', {}, t('editor.emoji_flap')),
+      h('div', { class: 'vb-symbols' }, symbols.map((code) => {
+        const symbol = VB.decodeCode(code, { heart });
+        const isChip = VB.isChip(code);
+        return choice(symbol, () => this.insert(symbol), h('b', {
+          class: isChip || !heart ? null : 'is-heart', style: isChip ? `background:${VB.CHIP_COLORS[code]}` : null,
+        }, isChip ? '' : heart ? '♥' : symbol));
+      })),
+      h('p', {}, t('editor.emoji_text')),
+      h('div', { class: 'vb-smileys' }, EDITOR_SMILEYS.map((emoji) => choice(
+        emoji,
+        () => this.insert(emoji),
+        h('span', {}, emoji),
+        h('small', {}, VB.encodeText(emoji, { heart }).map((code) => (code === VB.SPECIAL ? h('i', {}, '♥') : VB.decodeCode(code)))),
+      ))),
+      h('p', {}, t('editor.emoji_drawing')),
+      h('div', { class: 'vb-pictures' }, VB.PICTURES.map((picture) => choice(
+        picture.emoji,
+        () => this.insertPicture(picture),
+        h('span', {}, picture.emoji),
+        h('div', { class: 'vb-picture', style: `grid-template-columns:repeat(${picture.grid[0].length},4px)` }, picture.grid.flat().map((code) => (
+          h('b', { style: code === null ? null : `background:${VB.CHIP_COLORS[code] ?? '#fff'}` })
+        ))),
+      ))),
+    );
   }
 
   /** @returns {number[][]} */
@@ -110,20 +153,26 @@ class BoardEditor {
 
   remember() {
     this.isTyping = false;
-    this.history.push(VB.cloneGrid(this.grid));
+    this.history.push({ grid: VB.cloneGrid(this.grid), row: this.row, col: this.col });
     if (this.history.length > MAX_UNDO) this.history.shift();
   }
 
   undo() {
-    const grid = this.history.pop();
-    if (!grid) return;
-    this.setGrid(grid);
-    this.resetTyping();
+    const last = this.history.pop();
+    if (!last) return;
+    this.setGrid(last.grid);
+    this.moveTo(last.row, last.col);
   }
 
   /** What the user can do now. */
   get hint() {
+    if (this.tool === 'emoji') return t('editor.hint_emoji');
     return t(this.tool === 'text' ? 'editor.hint_text' : 'editor.hint_paint');
+  }
+
+  /** Whether the user points at a flap to put something there, instead of painting it. */
+  get hasCursor() {
+    return this.tool === 'text' || this.tool === 'emoji';
   }
 
   get paint() {
@@ -137,6 +186,8 @@ class BoardEditor {
       button.classList.toggle('is-selected', isSelected);
       button.setAttribute('aria-pressed', String(isSelected));
     });
+    this.emoji.hidden = tool !== 'emoji';
+    if (tool === 'emoji') this.fillEmoji();
     this.drawCursor();
     if (tool !== 'text') this.field.blur();
     else if (focus) this.focus();
@@ -171,7 +222,7 @@ class BoardEditor {
   drawCursor() {
     this.view.element.querySelector('.is-cursor')?.classList.remove('is-cursor');
     const flap = this.view.flaps[this.row]?.[this.col];
-    if (!this.isOpen || this.tool !== 'text' || !flap) return;
+    if (!this.isOpen || !this.hasCursor || !flap) return;
     flap.classList.add('is-cursor');
     // The page scrolls to the field, so it has to be where the user types
     const { element } = this.view;
@@ -208,6 +259,11 @@ class BoardEditor {
       this.resetTyping();
       return;
     }
+    const picture = VB.findPicture(value);
+    if (picture) {
+      this.insertPicture(picture);
+      return;
+    }
     const isDeleted = !value.includes(FILLER) && this.typed.length === 0 && value === '';
     const codes = VB.encodeText(value.replaceAll(FILLER, ''), { heart: this.view.board.heart })
       .filter((code) => code !== VB.SPRING);
@@ -226,6 +282,29 @@ class BoardEditor {
     this.typed = codes;
     if (codes.length === 0) this.emptyField();
     this.drawCursor();
+    this.onChange();
+  }
+
+  /** Put a text on the board, from the cursor. */
+  insert(text) {
+    this.remember();
+    VB.encodeText(text, { heart: this.view.board.heart }).forEach((code) => this.put(code));
+    this.resetTyping();
+    this.drawCursor();
+    this.onChange();
+  }
+
+  /** Put a drawing on the board, from the cursor or as close to it as it fits. */
+  insertPicture({ grid }) {
+    const { rows, cols } = this.view.board;
+    const top = Math.max(0, Math.min(this.row, rows - grid.length));
+    const left = Math.max(0, Math.min(this.col, cols - grid[0].length));
+    this.remember();
+    grid.forEach((line, row) => line.forEach((code, col) => {
+      if (code !== null) this.view.setCode(top + row, left + col, code);
+    }));
+    // The next one gets some space
+    this.moveTo(this.row, Math.min(left + grid[0].length + 1, cols - 1));
     this.onChange();
   }
 
@@ -286,14 +365,14 @@ class BoardEditor {
     const point = (event) => {
       const position = this.view.locate(event.clientX, event.clientY);
       // With a finger it's hard to hit a flap at once, so the cursor follows
-      if (this.tool === 'text') this.moveTo(position.row, position.col);
+      if (this.hasCursor) this.moveTo(position.row, position.col);
       else draw(position);
       last = position;
     };
 
     element.addEventListener('pointerdown', (event) => {
       if (!this.isOpen) return;
-      if (this.tool !== 'text') this.remember();
+      if (!this.hasCursor) this.remember();
       last = null;
       point(event);
       element.setPointerCapture(event.pointerId);

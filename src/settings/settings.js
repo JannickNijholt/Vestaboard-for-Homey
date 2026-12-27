@@ -164,7 +164,7 @@ function onEdit() {
   find('size').value = `${cols}x${rows}`;
   find('tool-hint').textContent = editor.hint;
   setDisabled(find('undo'), !editor.canUndo);
-  setDisabled(find('fill'), editor.tool === 'text');
+  setDisabled(find('fill'), editor.hasCursor);
 }
 
 async function save() {

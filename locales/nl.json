@@ -153,8 +153,13 @@
   "editor": {
     "canvas": "Tekenvlak",
     "text": "Typen",
+    "emoji": "Emoji",
+    "emoji_flap": "Op één vakje",
+    "emoji_text": "Smileys van tekens",
+    "emoji_drawing": "Tekeningen van gekleurde vakjes",
     "erase": "Gummen",
     "hint_text": "Tik op een plek en typ. Kies een kleur om te tekenen.",
+    "hint_emoji": "Tik op een plek en kies een emoji.",
     "hint_paint": "Tik of sleep om te tekenen.",
     "undo": "Ongedaan maken",
     "fill": "Vullen",

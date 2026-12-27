@@ -18,5 +18,9 @@
   "1.1.0": {
     "en": "Write on the board itself: tap a flap and type, or draw with colors, and send it right away. In the widget, and at the device under Repair.",
     "nl": "Schrijf op het bord zelf: tik op een flap en typ, of teken met kleuren, en verstuur het direct. In de widget, en bij het apparaat onder Repareren."
+  },
+  "1.2.0": {
+    "en": "An emoji button, with the heart of your board, smileys, and small drawings of colored flaps such as a cake, a sun or a tree. Smileys in a text, also from a Flow, become :) on the board.",
+    "nl": "Een emoji-knop, met het hartje van je bord, smileys, en kleine tekeningen van gekleurde flappen, zoals een taart, een zon of een kerstboom. Smileys in een tekst, ook uit een Flow, worden :) op het bord."
   }
 }

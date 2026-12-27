@@ -14,7 +14,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 
 /** Parts of the library that work in a browser as well. */
-const LIBRARY = ['errors', 'characters', 'grid', 'layout', 'models', 'render/theme'];
+const LIBRARY = ['errors', 'characters', 'emoji', 'grid', 'layout', 'models', 'render/theme'];
 
 /** Views and the places they end up in. */
 const VIEWS = {
