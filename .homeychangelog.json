@@ -6,5 +6,9 @@
   "1.0.1": {
     "en": "Finds more boards on your network. Adding a board goes on where you left off when the screen closed.",
     "nl": "Vindt meer borden in je netwerk. Een bord toevoegen gaat verder waar je was als het scherm gesloten werd."
+  },
+  "1.0.2": {
+    "en": "Describes a drawing on the board more clearly: by the name of its design, or by its colors. The tag with lines has the whole drawing.",
+    "nl": "Omschrijft een tekening op het bord duidelijker: met de naam van het ontwerp, of met de kleuren. De tag met regels bevat de hele tekening."
   }
 }

@@ -567,6 +567,16 @@ function isChip(code) {
 }
 
 /**
+ * Whether a board shows a picture: different colours, and nothing to read.
+ *
+ * @param {number[][]} grid
+ */
+function isDrawing(grid) {
+  const codes = new Set(grid.flat());
+  return codes.size > 1 && Array.from(codes).every((code) => code === 0 || isChip(code));
+}
+
+/**
  * The words on a board as one line of text. Colour chips are decoration and
  * only appear when there is nothing else to read.
  *
@@ -589,12 +599,15 @@ function gridToText(grid, options = {}) {
  * A board as text, line by line and including colour chips.
  *
  * @param {number[][]} grid
- * @param {{ heart?: boolean }} [options]
+ * @param {{ heart?: boolean, boardColor?: string }} [options]
  * @returns {string}
  */
 function gridToLines(grid, options = {}) {
+  // A space is narrower than a chip, which would tear a drawing apart
+  const blank = EMOJI_BY_CHIP[options.boardColor === 'white' ? CHIP.white : CHIP.black];
+  const isPicture = isDrawing(grid);
   return grid
-    .map((row) => row.map((code) => decodeCode(code, options)).join('').trimEnd())
+    .map((row) => row.map((code) => (isPicture && code === 0 ? blank : decodeCode(code, options))).join('').trimEnd())
     .join('\n');
 }
 
@@ -613,6 +626,7 @@ module.exports = {
   encodeText,
   decodeCode,
   gridToText,
+  isDrawing,
   gridToLines,
 };
   },

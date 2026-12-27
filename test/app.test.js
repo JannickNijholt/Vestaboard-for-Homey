@@ -4,6 +4,8 @@ const { after, before, beforeEach, afterEach, describe, it } = require('node:tes
 const assert = require('node:assert/strict');
 const { CHIP } = require('../lib/characters');
 const { createGrid } = require('../lib/grid');
+const { BoardDiscovery } = require('../lib/discovery');
+const { request } = require('../lib/http');
 const { FakeHomey } = require('./helpers/fake-homey');
 const { MockCloud, MockLocalBoard } = require('./helpers/mock-boards');
 
@@ -58,7 +60,7 @@ describe('app', () => {
     cloud.requests = [];
     cloud.intercept = null;
     homey = await new FakeHomey().start();
-    homey.app.discovery = { discover: async () => [], relocate: async () => null };
+    homey.app.discovery = { discover: async () => [], relocate: async () => null, findKey: async () => null };
   });
 
   afterEach(async () => {
@@ -483,6 +485,68 @@ describe('app', () => {
       const result = await ask(other, 'connect_local', { host: board.host, credential: 'enablement-token' });
       assert.deepEqual(result.newKeys, ['local-key']);
       assert.equal(board.requests.filter(({ path }) => path === '/local-api/enablement').length, 1);
+    });
+  });
+
+  describe('a drawing', () => {
+    it('is described by its colors, or by the name of its design', async () => {
+      const board = await createLocalBoard({ rows: 3, cols: 15 });
+      board.grid = grid(3, 15, [CHIP.yellow, CHIP.blue, CHIP.yellow]);
+      const device = await pairLocal('note', board);
+      await until(() => text(device) === 'Drawing 🟨🟦');
+      await device.saveDesign('Duck');
+      await until(() => text(device) === 'Duck');
+
+      await device.fill('red');
+      await until(() => text(device) === '🟥');
+      const { id } = homey.app.designs.list()[0];
+      await device.showDesign(id);
+      await until(() => homey.triggers.length === 2);
+      assert.equal(homey.triggers[1].tokens.text, 'Duck');
+      assert.equal(homey.triggers[1].tokens.lines.split('\n')[0], `🟨🟦🟨${'⬛'.repeat(12)}`);
+      homey.app.designs.remove(id);
+      await until(() => text(device) === 'Drawing 🟨🟦');
+    });
+  });
+
+  describe('looking for boards', () => {
+    const NEAR = '10.0.0.7';
+    const FAR = '192.168.1.57';
+    const OTHER = '10.0.0.8';
+
+    /** Boards at made-up addresses. */
+    function serve(addresses) {
+      homey.app.discovery = new BoardDiscovery({
+        getMacResults: () => [],
+        resolve: async () => new Map(),
+        scan: async () => Object.keys(addresses),
+        request: (url, options) => {
+          const { hostname, pathname } = new URL(url);
+          return request(`http://${addresses[hostname]}${pathname}`, options);
+        },
+      });
+    }
+
+    it('lists a board with two addresses once', async () => {
+      const board = await createLocalBoard({ key: 'mine' });
+      const other = await createLocalBoard({ key: 'other' });
+      serve({ [NEAR]: board.host, [FAR]: board.host, [OTHER]: other.host });
+      const list = async (session) => (await ask(session, 'discover')).map(({ host, inUse }) => [host, inUse]);
+      assert.deepEqual(await list(await homey.pair('flagship')), [[NEAR, false], [OTHER, false], [FAR, false]]);
+
+      const device = await homey.addDevice('flagship', {
+        name: 'Hall',
+        data: { id: 'hall' },
+        store: { tiles: [{ row: 0, col: 0, host: NEAR, key: 'mine', mac: null }] },
+      });
+      assert.deepEqual(await list(await homey.pair('flagship')), [[NEAR, true], [OTHER, false]]);
+      assert.deepEqual(await list(await homey.repair(device)), [[NEAR, false], [OTHER, false]]);
+
+      // After it moved, its new address is what the user looks for
+      serve({ [FAR]: board.host, [OTHER]: other.host });
+      assert.deepEqual(await list(await homey.pair('flagship')), [[OTHER, false], [FAR, true]]);
+      assert.deepEqual(await list(await homey.repair(device)), [[OTHER, false], [FAR, false]]);
+      await homey.removeDevice(device);
     });
   });
 

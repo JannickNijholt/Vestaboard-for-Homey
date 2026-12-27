@@ -1,6 +1,7 @@
 {
   "device": {
     "image": "Bord",
+    "drawing": "Tekening {{colors}}",
     "connected": "Verbonden",
     "not_connected": "Niet ingesteld",
     "notes_missing": "Niet alle Notes doen mee (rij.kolom): {{notes}}. {{reason}}",

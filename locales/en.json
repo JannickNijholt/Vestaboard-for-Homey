@@ -1,6 +1,7 @@
 {
   "device": {
     "image": "Board",
+    "drawing": "Drawing {{colors}}",
     "connected": "Connected",
     "not_connected": "Not set up",
     "notes_missing": "Not all Notes take part (row.column): {{notes}}. {{reason}}",

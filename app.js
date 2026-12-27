@@ -26,7 +26,12 @@ class VestaboardApp extends Homey.App {
       for (const board of this.getBoards()) board.engine?.reconsider();
     });
     this.homey.settings.on('set', (/** @type {string} */ key) => {
-      if (key === SETTINGS_KEY) this.notifyDesigns();
+      if (key !== SETTINGS_KEY) return;
+      this.notifyDesigns();
+      // A drawing goes by the name of its design
+      for (const board of this.getBoards()) {
+        board.updateText().catch((/** @type {any} */ error) => this.error(error));
+      }
     });
     registerFlowCards(this);
     this.log('Vestaboard is ready');

@@ -56,6 +56,8 @@ To change a key or to add the other connection later, choose **Repair** in the m
 
 **Widget.** Shows the board on your dashboard with turning flaps, and lets you write a message, choose a design, or clear the board.
 
+**The message in Homey.** The device and the Flow tag *Message* have the words on the board. A drawing goes by the name of its design, or by its colors if you didn't save it. The tag *Message with lines* has the whole board, including the colored flaps.
+
 **Adding boards.** Homey looks for boards by their name, by their MAC address, and by trying every address in its network. The view for adding a board closes when you leave the Homey app for a while, but what you set up is kept for an hour.
 
 **Moving boards.** When the router gives a board another address, Homey finds it again.

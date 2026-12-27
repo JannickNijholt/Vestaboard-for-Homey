@@ -36,7 +36,7 @@ describe('views', () => {
     found = [];
     cloud.boards.clear();
     homey = await new FakeHomey().start();
-    homey.app.discovery = { discover: async () => found, relocate: async () => null };
+    homey.app.discovery = { discover: async () => found, relocate: async () => null, findKey: async () => null };
     host.homey = homey;
   });
   afterEach(async () => {

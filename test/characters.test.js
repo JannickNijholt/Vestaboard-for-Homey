@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  encodeText, gridToText, gridToLines, decodeCode, isValidCode, NEWLINE, SPRING, CODE_BY_CHAR,
+  encodeText, gridToText, gridToLines, isDrawing, decodeCode, isValidCode, NEWLINE, SPRING, CODE_BY_CHAR,
 } = require('../lib/characters');
 
 const show = (text, options) => encodeText(text, options).map((code) => decodeCode(code, options)).join('');
@@ -58,4 +58,11 @@ test('turns a board back into text', () => {
   assert.equal(gridToLines(grid), '🟥HI\n YO');
   assert.equal(gridToText([[63, 63], [66, 0]]), '🟥🟩');
   assert.equal(gridToText([[0, 0]]), '');
+});
+
+test('keeps a drawing in one piece', () => {
+  const drawing = [[65, 0, 65], [0, 67, 0]];
+  assert.equal(gridToLines(drawing), '🟨⬛🟨\n⬛🟦⬛');
+  assert.equal(gridToLines(drawing, { boardColor: 'white' }), '🟨⬜🟨\n⬜🟦⬜');
+  assert.deepEqual([drawing, [[65, 65]], [[0, 0]], [[65, 1]]].map(isDrawing), [true, false, false, false]);
 });
