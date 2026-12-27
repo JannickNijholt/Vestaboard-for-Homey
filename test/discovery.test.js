@@ -3,8 +3,11 @@
 const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const dgram = require('node:dgram');
+const net = require('node:net');
+const { request } = require('../lib/http');
 const { encodeQuery, decodeAnswers, resolveNames } = require('../lib/mdns');
 const { BoardDiscovery, normalizeMac } = require('../lib/discovery');
+const { findHosts, getNetwork } = require('../lib/network');
 const { MockLocalBoard } = require('./helpers/mock-boards');
 
 /** @type {(() => any)[]} */
@@ -54,7 +57,7 @@ test('looks up names', async () => {
   const found = await resolveNames(['vestaboard.local', 'vestaboard-2.local'], {
     address: '127.0.0.1', port: responder.address().port, timeout: 200,
   });
-  assert.deepEqual([...found], [['vestaboard.local', '10.0.0.7']]);
+  assert.deepEqual([...found], [['vestaboard.local', ['10.0.0.7']]]);
   assert.equal((await resolveNames([])).size, 0);
 });
 
@@ -75,7 +78,7 @@ test('lists boards, and which of them still need their Local API enabled', async
       { address: '127.0.0.1:1', mac: '4C:93:A6:00:00:01' },
       { address: board.host, mac: '4c93a6000002' },
     ],
-    resolve: async () => new Map([['vestaboard.local', board.host], ['vestaboard-2.local', other.host]]),
+    resolve: async () => new Map([['vestaboard.local', [board.host]], ['vestaboard-2.local', [other.host]]]),
   });
   assert.deepEqual(await discovery.discover(), [
     {
@@ -85,6 +88,81 @@ test('lists boards, and which of them still need their Local API enabled', async
       host: '127.0.0.1:1', mac: '4c:93:a6:00:00:01', name: null, enabled: false, version: null,
     },
   ]);
+});
+
+test('keeps every address of a name', async () => {
+  const responder = dgram.createSocket('udp4');
+  cleanups.push(() => responder.close());
+  responder.on('message', (packet, { port, address }) => {
+    for (const host of ['192.168.1.57', '10.0.0.7', '192.168.1.57']) {
+      responder.send(buildAnswer('vestaboard.local', host), port, address);
+    }
+  });
+  await new Promise((resolve) => {
+    responder.bind(0, '127.0.0.1', () => resolve(undefined));
+  });
+  const found = await resolveNames(['vestaboard.local', 'vestaboard-2.local'], {
+    address: '127.0.0.1', port: responder.address().port, timeout: 200,
+  });
+  assert.deepEqual(found.get('vestaboard.local'), ['192.168.1.57', '10.0.0.7']);
+});
+
+test('tries every address in the network', async () => {
+  const hosts = ['127.0.0.9', '127.0.0.200'];
+  const servers = hosts.map(() => net.createServer((socket) => socket.destroy()));
+  cleanups.push(...servers.map((server) => () => server.close()));
+  await new Promise((resolve) => {
+    servers[0].listen(0, hosts[0], () => resolve(undefined));
+  });
+  const { port } = servers[0].address();
+  await new Promise((resolve) => {
+    servers[1].listen(port, hosts[1], () => resolve(undefined));
+  });
+  assert.deepEqual((await findHosts('127.0.0.1:80', port)).sort(), hosts.sort());
+  assert.deepEqual(await findHosts('127.0.0.9', port), ['127.0.0.200']);
+  assert.deepEqual(await findHosts(null, port), []);
+  assert.deepEqual([getNetwork('10.50.3.72:80'), getNetwork('fe80::1'), getNetwork(undefined)], ['10.50.3', null, null]);
+});
+
+test('finds boards that Homey and mDNS miss, those in its own network first', async () => {
+  const [far, near, printer] = [await startBoard(), await startBoard(), await startBoard()];
+  printer.headers = {};
+  printer.intercept = () => ({ status: 200, body: 'printer' });
+  const addresses = { '192.168.1.57': far.host, '10.0.0.7': near.host, '10.0.0.8': printer.host };
+  const discovery = new BoardDiscovery({
+    getMacResults: () => [],
+    getLocalAddress: async () => '10.0.0.2:80',
+    resolve: async () => new Map([['vestaboard.local', ['192.168.1.57']]]),
+    scan: async (address, port) => {
+      assert.deepEqual([address, port], ['10.0.0.2:80', 7000]);
+      return ['10.0.0.7', '10.0.0.8'];
+    },
+    request: (url, options) => {
+      const { hostname, pathname } = new URL(url);
+      return request(`http://${addresses[hostname]}${pathname}`, options);
+    },
+  });
+  assert.deepEqual((await discovery.discover()).map(({ host, name }) => [host, name]), [
+    ['10.0.0.7', null], ['192.168.1.57', 'vestaboard.local'],
+  ]);
+
+  // The key is only for boards
+  assert.equal(await discovery.relocate({ host: '10.0.0.9', key: 'none' }), null);
+  const getKeys = (board) => board.requests.map(({ headers }) => headers['x-vestaboard-local-api-key']).filter(Boolean);
+  assert.deepEqual(getKeys(near), ['none']);
+  assert.deepEqual(getKeys(printer), []);
+});
+
+test('still finds boards when the address of Homey is unknown', async () => {
+  const board = await startBoard();
+  const discovery = new BoardDiscovery({
+    getMacResults: () => [],
+    getLocalAddress: async () => {
+      throw new Error('No network');
+    },
+    resolve: async () => new Map([['vestaboard.local', [board.host]]]),
+  });
+  assert.equal((await discovery.discover()).length, 1);
 });
 
 test('finds a board again by its key', async () => {

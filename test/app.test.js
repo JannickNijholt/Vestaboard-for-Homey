@@ -100,7 +100,7 @@ describe('app', () => {
       assert.deepEqual([context.model, context.isRepair, context.tiles, context.hasCloud], ['flagship', false, [], false]);
 
       const result = await ask(session, 'connect_local', { host: board.host, credential: 'enablement-token' });
-      assert.equal(result.newKey, 'local-key');
+      assert.deepEqual(result.newKeys, ['local-key']);
       assert.equal(result.isComplete, true);
 
       const fields = await ask(session, 'finish', { name: 'Hallway', boardColor: 'white', specialFlap: 'heart' });
@@ -477,6 +477,70 @@ describe('app', () => {
       const answer = await session.emit('connect_local', { host: board.host, credential: 'enablement-token' });
       assert.equal(answer.code, 'wrong_model');
       assert.equal(answer.newKey, 'local-key');
+
+      // The board doesn't take the token again, but Homey does
+      const other = await homey.pair('note');
+      const result = await ask(other, 'connect_local', { host: board.host, credential: 'enablement-token' });
+      assert.deepEqual(result.newKeys, ['local-key']);
+      assert.equal(board.requests.filter(({ path }) => path === '/local-api/enablement').length, 1);
+    });
+  });
+
+  describe('a view that closes too early', () => {
+    it('goes on where it was', async () => {
+      const board = await createLocalBoard();
+      cloud.addBoard('token');
+      let session = await homey.pair('flagship');
+      assert.equal((await ask(session, 'context')).isResumed, false);
+      await ask(session, 'connect_local', { host: board.host, credential: 'enablement-token' });
+
+      session = await homey.pair('flagship');
+      let context = await ask(session, 'context');
+      assert.deepEqual([context.isResumed, context.hasCloud, context.newKeys], [true, false, ['local-key']]);
+      assert.deepEqual(context.tiles, [{ row: 0, col: 0, host: board.host }]);
+      await ask(session, 'connect_cloud', { token: 'token' });
+
+      session = await homey.pair('flagship');
+      context = await ask(session, 'context');
+      assert.deepEqual([context.hasCloud, context.tiles.length], [true, 1]);
+      assert.equal((await ask(await homey.pair('note'), 'context')).isResumed, false);
+      const device = await session.createDevice(await ask(session, 'finish', {}));
+      await until(() => device.engine.shown);
+      assert.equal(device.connections.tiles[0].key, 'local-key');
+      assert.equal(device.connections.cloudToken, 'token');
+
+      // A next board starts from scratch
+      context = await ask(await homey.pair('flagship'), 'context');
+      assert.deepEqual([context.isResumed, context.hasCloud, context.tiles, context.newKeys], [false, false, [], []]);
+    });
+
+    it('goes on with a half connected Note Array, or starts over', async () => {
+      const board = await createLocalBoard({ rows: 3, cols: 15 });
+      let session = await homey.pair('note-array');
+      await ask(session, 'set_layout', { tilesX: 3, tilesY: 1 });
+      await ask(session, 'connect_local', {
+        host: board.host, credential: board.key, row: 0, col: 1,
+      });
+      session = await homey.pair('note-array');
+      let context = await ask(session, 'context');
+      assert.deepEqual([context.isResumed, context.tilesX, context.tiles.length], [true, 3, 1]);
+      context = await ask(session, 'restart');
+      assert.deepEqual([context.isResumed, context.tilesX, context.tiles], [false, 1, []]);
+      assert.equal((await ask(await homey.pair('note-array'), 'context')).isResumed, false);
+    });
+
+    it('forgets what is too old, or in use by now', async () => {
+      const board = await createLocalBoard();
+      await ask(await homey.pair('flagship'), 'connect_local', { host: board.host, credential: board.key });
+      const { draft } = homey.driverById.flagship;
+      await pairLocal('flagship', board);
+      homey.driverById.flagship.draft = draft;
+      assert.equal((await ask(await homey.pair('flagship'), 'context')).isResumed, false);
+
+      const other = await createLocalBoard({ key: 'other' });
+      await ask(await homey.pair('flagship'), 'connect_local', { host: other.host, credential: other.key });
+      homey.driverById.flagship.draft.savedAt -= 61 * 60 * 1000;
+      assert.equal((await ask(await homey.pair('flagship'), 'context')).isResumed, false);
     });
   });
 

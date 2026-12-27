@@ -38,7 +38,8 @@ button.vb-card:disabled { opacity: 0.5; cursor: default; }
 .vb-help[open] summary { margin-bottom: 8px; }
 .vb-steps { margin: 0; padding-inline-start: 20px; }
 .vb-steps li { margin-bottom: 6px; }
-.vb-steps a { color: #0082fa; }
+.vb-address { font-weight: 600; user-select: all; -webkit-user-select: all; }
+#vb-pair .vb-note p { margin-bottom: 10px; }
 
 .vb-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .vb-options .vb-card { margin: 0; padding: 12px 8px; text-align: center; }

@@ -11,6 +11,8 @@ function h(tag, attributes = {}, ...children) {
     else if (name === 'value') element.value = value;
     else element.setAttribute(name, value === true ? '' : value);
   });
+  // Without this class, Homey gives every button a look of its own
+  if (tag === 'button' && !element.className.includes('homey-button')) element.classList.add('hy-nostyle');
   element.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
   return element;
 }

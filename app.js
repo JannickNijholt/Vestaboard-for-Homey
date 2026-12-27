@@ -10,9 +10,12 @@ class VestaboardApp extends Homey.App {
 
   async onInit() {
     this.designs = new DesignStore(this.homey.settings);
+    /** @type {Map<string, string>} Keys that boards gave since the start, by address and enablement token. */
+    this.newKeys = new Map();
     this.strategy = this.homey.discovery.getStrategy('vestaboard');
     this.discovery = new BoardDiscovery({
       getMacResults: () => this.getMacResults(),
+      getLocalAddress: () => this.homey.cloud.getLocalAddress(),
       log: (...args) => this.log(...args),
     });
 

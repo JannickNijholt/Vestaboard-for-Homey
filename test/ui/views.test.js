@@ -97,6 +97,45 @@ describe('views', () => {
       await page.close();
     });
 
+    it('goes on where it was when the screen closed', async () => {
+      const board = await createBoard();
+      const first = await host.openPairing('flagship', await homey.pair('flagship'));
+      await first.page.getByText('Local network').click();
+      await first.page.getByText('So first copy what you need').waitFor();
+      // Following a link would end the pairing
+      assert.equal(await first.page.locator('#vb-pair a').count(), 0);
+      await first.page.fill('#vb-host', board.host);
+      await first.page.fill('#vb-key', 'enablement-token');
+      await submit(first.page);
+      await first.page.getByText('Keep this key').waitFor();
+      await first.page.close();
+
+      const { page, state } = await host.openPairing('flagship', await homey.pair('flagship'));
+      await page.getByText('You continue where you left off').waitFor();
+      assert.equal(await page.locator('.vb-key').textContent(), 'local-key');
+      await submit(page);
+      await waitFor(() => state.isDone);
+      assert.equal(state.device.connections.tiles[0].key, 'local-key');
+      await page.close();
+    });
+
+    it('goes on with the next Note, or starts over', async () => {
+      const board = await createBoard({ rows: 3, cols: 15 });
+      const session = await homey.pair('note-array');
+      await session.emit('set_layout', { tilesX: 2, tilesY: 1 });
+      await session.emit('connect_local', {
+        host: board.host, credential: board.key, row: 0, col: 0,
+      });
+      const { page } = await host.openPairing('note-array', await homey.pair('note-array'));
+      await page.getByText('Row 1, column 2').first().waitFor();
+      await page.getByText('Start over').click();
+      await page.getByText('Vestaboard cloud').waitFor();
+      // With a look of its own instead of the one Homey gives to buttons
+      assert.equal(await page.locator('.vb-card').first().evaluate((element) => getComputedStyle(element).borderRadius), '10px');
+      assert.equal(homey.driverById['note-array'].draft, null);
+      await page.close();
+    });
+
     it('adds a Note Array one Note at a time, with the cloud as backup', async () => {
       const boards = [];
       for (const key of ['left', 'right']) boards.push(await createBoard({ rows: 3, cols: 15, key }));

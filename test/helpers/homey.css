@@ -8,6 +8,9 @@
 }
 body { margin: 0; background: var(--homey-background-color); color: var(--homey-text-color); font: 16px/1.4 Roboto, Inter, sans-serif; }
 body.view { padding: 20px; }
+/* What Homey does to every button that doesn't ask to be left alone */
+button:not(.hy-nostyle):not([class*='homey-button']):not([class*='hy-button']) { padding: 6px 16px; border: none; border-radius: 3px; background-color: #e7e7e7; color: #555; font-size: 1em; font-weight: 400; }
+* { user-select: none; -webkit-user-select: none; }
 .homey-header { margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--homey-line-color); }
 .homey-title { margin: 0; font-size: 22px; }
 .homey-subtitle { margin: 6px 0 0; color: var(--homey-text-color-light); }

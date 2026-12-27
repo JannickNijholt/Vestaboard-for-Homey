@@ -1,6 +1,6 @@
 /** The view to add a board, and to repair one. */
-const LOCAL_API_URL = 'https://www.vestaboard.com/local-api';
-const TOKEN_URL = 'https://web.vestaboard.com';
+const LOCAL_API_ADDRESS = 'vestaboard.com/local-api';
+const TOKEN_ADDRESS = 'web.vestaboard.com';
 
 const root = document.getElementById('vb-pair');
 
@@ -54,7 +54,7 @@ const heading = (title, intro) => h('header', { class: 'homey-header' }, [
 ]);
 
 const button = (text, onclick, kind = 'homey-button-secondary-shadow vb-wide') => h('button', { type: 'button', class: kind, onclick }, text);
-const smallButton = (text, onclick) => button(text, onclick, 'homey-button-small');
+const smallButton = (text, onclick) => button(text, onclick, 'homey-button-secondary-small-shadow');
 
 const field = (id, label, input, hint) => h('div', { class: 'homey-form-group' }, [
   h('label', { class: 'homey-form-label', for: id }, label),
@@ -66,24 +66,17 @@ const textInput = (id, attributes = {}) => h('input', {
   id, class: 'homey-form-input', type: 'text', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', ...attributes,
 });
 
-const link = (url) => h('a', {
-  href: url,
-  target: '_blank',
-  rel: 'noopener',
-  onclick: (event) => {
-    if (typeof Homey.openURL !== 'function') return;
-    event.preventDefault();
-    Homey.openURL(url);
-  },
-}, url.replace(/^https:\/\/(www\.)?/, ''));
-
-/** A list of steps, in which `{link}` becomes a link. */
-const help = (title, steps, url, open = false) => h('details', { class: 'vb-help', open }, [
+/**
+ * A list of steps, in which `{address}` becomes the address of a website. That
+ * isn't a link: following one from here would end the pairing.
+ */
+const help = (title, steps, address, open = false) => h('details', { class: 'vb-help', open }, [
   h('summary', {}, title),
   h('ol', { class: 'vb-steps' }, steps.map((step) => {
-    const [before, after] = t(step).split('{link}');
-    return h('li', {}, before, after === undefined ? null : link(url), after ?? null);
+    const [before, after] = t(step).split('{address}');
+    return h('li', {}, before, after === undefined ? null : h('strong', { class: 'vb-address' }, address), after ?? null);
   })),
+  h('p', { class: 'vb-hint' }, t('pair.leave'), state.context.isRepair ? '' : ` ${t('pair.leave_kept')}`),
 ]);
 
 /** Shows a key that can't be requested again. */
@@ -313,7 +306,7 @@ function showLocal({ keepTile = false } = {}) {
     state.newKeys.map(keyNotice),
     tiles,
     isArray() && h('p', {}, h('strong', {}, t('pair.local.note', { row: row + 1, col: col + 1 }))),
-    help(t('pair.local.help'), ['pair.local.help_1', 'pair.local.help_2', 'pair.local.help_3', 'pair.local.help_4'], LOCAL_API_URL, !current && context.tiles.length === 0),
+    help(t('pair.local.help'), ['pair.local.help_1', 'pair.local.help_2', 'pair.local.help_3', 'pair.local.help_4'], LOCAL_API_ADDRESS, !current && context.tiles.length === 0),
     list,
     form([
       field('vb-host', t('pair.local.host'), host),
@@ -328,7 +321,7 @@ function showLocal({ keepTile = false } = {}) {
           ...context.tiles.filter((tile) => tile.row !== row || tile.col !== col), { row, col, host: result.host },
         ];
         state.grids[`${row}.${col}`] = result.grid;
-        if (result.newKey) state.newKeys.push(result.newKey);
+        state.newKeys = result.newKeys;
         if (result.isComplete) showFinish();
         else showLocal();
       },
@@ -345,7 +338,7 @@ function showCloud() {
   const token = textInput('vb-token');
   show(
     heading(t('pair.cloud.title'), t(isArray() ? 'pair.cloud.text_array' : 'pair.cloud.text')),
-    help(t('pair.cloud.help'), ['pair.cloud.help_1', 'pair.cloud.help_2', 'pair.cloud.help_3'], TOKEN_URL, !context.hasCloud),
+    help(t('pair.cloud.help'), ['pair.cloud.help_1', 'pair.cloud.help_2', 'pair.cloud.help_3'], TOKEN_ADDRESS, !context.hasCloud),
     form([
       field('vb-token', t('pair.cloud.token'), token),
     ], {
@@ -488,13 +481,31 @@ function showFinish() {
   drawPreview();
 }
 
+/** Go on where the user was when the view closed. */
+function showResumed() {
+  // The first Notes of an array can be connected without the others
+  if (state.context.hasCloud || isLocalComplete()) back();
+  else showLocal();
+  root.querySelector('header').after(h('div', { class: 'vb-note' }, [
+    h('p', {}, t('pair.resumed')),
+    smallButton(t('pair.restart'), async () => {
+      const context = await ask('restart');
+      Object.assign(state, {
+        context, newKeys: [], grids: {}, connection: null,
+      });
+      showChoice();
+    }),
+  ]));
+}
+
 async function start() {
   Homey.setTitle?.(t('pair.title'));
   show(h('p', { class: 'vb-busy' }, t('pair.busy')));
   try {
-    state.context = await ask('context');
-    if (state.context.isRepair) showFinish();
-    else showChoice();
+    const context = await ask('context');
+    Object.assign(state, { context, newKeys: context.newKeys });
+    if (context.isResumed) showResumed();
+    else back();
   } catch (error) {
     show(h('div', { class: 'vb-error', role: 'alert' }, error.message), button(t('pair.retry'), start));
   }

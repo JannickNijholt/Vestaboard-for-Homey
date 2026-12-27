@@ -131,12 +131,12 @@ button:disabled { opacity: 0.4; cursor: default; }
     <div id="board" role="img"></div>
     <div id="status" class="status" hidden>
       <span id="status-text"></span>
-      <button type="button" id="end-temporary" class="link" data-text="widget.end_now" hidden></button>
+      <button type="button" id="end-temporary" class="hy-nostyle link" data-text="widget.end_now" hidden></button>
     </div>
     <form id="composer" hidden>
       <div class="entry">
         <textarea id="text" rows="1" data-placeholder="widget.placeholder" data-label="widget.placeholder" enterkeyhint="enter"></textarea>
-        <button type="submit" id="send" class="icon" data-label="widget.send">
+        <button type="submit" id="send" class="hy-nostyle icon" data-label="widget.send">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
@@ -147,8 +147,8 @@ button:disabled { opacity: 0.4; cursor: default; }
           <select id="design" data-label="widget.design" hidden></select>
         </div>
         <div class="links">
-          <button type="button" id="clear" class="link" data-text="widget.clear"></button>
-          <button type="button" id="cancel" class="link" data-text="widget.cancel"></button>
+          <button type="button" id="clear" class="hy-nostyle link" data-text="widget.clear"></button>
+          <button type="button" id="cancel" class="hy-nostyle link" data-text="widget.cancel"></button>
         </div>
       </div>
     </form>
@@ -1138,6 +1138,8 @@ function h(tag, attributes = {}, ...children) {
     else if (name === 'value') element.value = value;
     else element.setAttribute(name, value === true ? '' : value);
   });
+  // Without this class, Homey gives every button a look of its own
+  if (tag === 'button' && !element.className.includes('homey-button')) element.classList.add('hy-nostyle');
   element.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
   return element;
 }
