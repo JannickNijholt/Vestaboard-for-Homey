@@ -61,7 +61,9 @@ describe('local', () => {
     const local = transport();
     const { grid } = layoutText('Hello', { rows: 6, cols: 22 });
     const written = await local.write(grid);
-    assert.deepEqual(written, { id: null, failures: [], via: 'local' });
+    assert.deepEqual(written, {
+      id: null, failures: [], missed: [], via: 'local',
+    });
     assert.deepEqual(board.requests.at(-1).json, grid);
     assert.equal(gridsEqual((await local.read()).grid, grid), true);
     assert.equal(local.version, '2.4.1');
@@ -182,23 +184,74 @@ describe('local Note Array', () => {
     assert.equal(gridsEqual((await array.read()).grid, grid), true);
   });
 
-  test('carries on without a Note that is off', async () => {
+  /** Turn the last Note off, and send a message it misses. */
+  async function missMessage() {
     await array.write(createGrid(6, 30, 5));
     await notes[3].stop();
-    const written = await array.write(createGrid(6, 30, 6));
-    assert.deepEqual(written.failures.map(({ row, col }) => [row, col]), [[1, 1]]);
-    const { grid, failures } = await array.read();
-    assert.equal(failures.length, 1);
-    assert.equal(gridsEqual(grid, createGrid(6, 30, 6)), true);
+    const { missed, failures } = await array.write(createGrid(6, 30, 6), { expected: createGrid(6, 30, 5) });
+    assert.deepEqual(failures.map(({ row, col }) => [row, col]), [[1, 1]]);
+    assert.deepEqual(missed, [{ row: 1, col: 1, before: createGrid(3, 15, 5) }]);
+    return missed;
+  }
+
+  test('carries on without a Note that is off', async () => {
+    const expected = createGrid(6, 30, 6);
+    let missed = await missMessage();
+    const away = await array.read({ expected, missed });
+    assert.equal(away.failures.length, 1);
+    assert.equal(gridsEqual(away.grid, expected), true);
+    assert.deepEqual(away.missed, missed);
+
+    // Another message in the meantime: it still shows the one from before both
+    ({ missed } = await array.write(createGrid(6, 30, 7), { expected, missed: away.missed }));
+    assert.deepEqual(missed, away.missed);
 
     // Once it is back, it gets the message it missed
     await notes[3].start();
-    assert.deepEqual((await array.read()).failures, []);
-    assert.equal(gridsEqual(notes[3].grid, createGrid(3, 15, 6)), true);
+    const back = await array.read({ expected: createGrid(6, 30, 7), missed });
+    assert.deepEqual([back.failures, back.missed], [[], []]);
+    assert.equal(gridsEqual(back.grid, createGrid(6, 30, 7)), true);
+    assert.equal(gridsEqual(notes[3].grid, createGrid(3, 15, 7)), true);
+  });
+
+  test('doesn\'t put an old part over a newer message', async () => {
+    const expected = createGrid(6, 30, 6);
+    const missed = await missMessage();
+    await notes[3].start();
     const writes = notes[3].writes().length;
-    notes[3].grid = createGrid(3, 15, 7);
-    assert.equal((await array.read()).grid?.[5][29], 7);
+
+    // All of them got another message
+    notes.forEach((note) => {
+      note.grid = createGrid(3, 15, 8);
+    });
+    const settling = await array.read({ expected, missed, isSettling: true });
+    assert.deepEqual(settling.missed, missed, 'the others may still have to turn');
+    const read = await array.read({ expected, missed });
+    assert.equal(gridsEqual(read.grid, createGrid(6, 30, 8)), true);
+    assert.deepEqual(read.missed, []);
+
+    // Or just the one that was away
+    notes.slice(0, 3).forEach((note) => {
+      note.grid = createGrid(3, 15, 6);
+    });
+    assert.equal((await array.read({ expected, missed })).grid?.[5][29], 8);
     assert.equal(notes[3].writes().length, writes);
+  });
+
+  test('tries again when a Note fails to catch up', async () => {
+    const expected = createGrid(6, 30, 6);
+    const missed = await missMessage();
+    await notes[3].start();
+    notes[3].intercept = ({ method }) => (method === 'POST' ? { status: 500, body: 'Busy' } : undefined);
+    const read = await array.read({ expected, missed });
+    assert.equal(gridsEqual(read.grid, expected), true);
+    assert.equal(read.failures.length, 1);
+    assert.deepEqual(read.missed, missed);
+  });
+
+  test('sees a board that was cleared through the cloud as empty', async () => {
+    notes[3].grid[2][14] = 70;
+    assert.equal(gridsEqual((await array.read()).grid, createGrid(6, 30)), true);
   });
 
   test('fails when no Note answers', async () => {
@@ -298,11 +351,42 @@ describe('cloud', () => {
 
     time += 60000;
     await cloud.write(createGrid(6, 22, 1), { transition: 'drift', speed: 'fast' });
-    cloud.destroy();
+    cloud.destroy({ isFinal: true });
     await new Promise((resolve) => {
       setTimeout(resolve, 50);
     });
     assert.equal(board.transition.transition, 'classic');
+  });
+
+  test('doesn\'t forget the transition of the board', async () => {
+    const memory = { lastWrite: 0, originalTransition: null };
+    let changes = 0;
+    const options = {
+      memory,
+      onMemory: () => {
+        changes += 1;
+      },
+    };
+    const first = transport(options);
+    await first.write(createGrid(6, 22, 1), { transition: 'wave', speed: 'fast' });
+    assert.deepEqual(memory.originalTransition, { transition: 'classic', transitionSpeed: 'gentle' });
+    first.destroy();
+
+    // The next connection takes over, and doesn't give up after a failure
+    const second = transport(options);
+    assert.notEqual(second.restoreTimer, null);
+    server.intercept = ({ path }) => (path === '/transition' ? { status: 500, body: {} } : undefined);
+    await assert.rejects(second.restoreTransition(), hasCode('server_error'));
+    assert.notEqual(memory.originalTransition, null);
+    server.intercept = null;
+    await second.restoreTransition();
+    assert.equal(board.transition.transition, 'classic');
+    assert.equal(memory.originalTransition, null);
+    assert.equal(changes, 3, 'the message, and the transition twice');
+
+    // It also knows about the last message
+    await assert.rejects(second.write(createGrid(6, 22, 2)), hasCode('rate_limited'));
+    second.destroy();
   });
 
   test('sends the message when the transition can\'t be set', async () => {

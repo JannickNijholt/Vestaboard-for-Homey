@@ -139,6 +139,19 @@ describe('views', () => {
       await page.fill('#vb-across', '2');
       await page.fill('#vb-down', '2');
       await page.getByText('Room for 30 × 6 characters').waitFor();
+      // Without an arrangement there is nothing to finish
+      await page.getByRole('button', { name: 'Back' }).click();
+      await page.locator('#vb-token').waitFor();
+      await page.getByRole('button', { name: 'Back' }).click();
+      await page.locator('.vb-card').getByText('Vestaboard cloud').click();
+      await page.fill('#vb-token', 'empty');
+      await submit(page);
+      await page.getByText('Another arrangement').click();
+      await page.fill('#vb-across', '20');
+      await page.fill('#vb-down', '2');
+      await submit(page);
+      await page.getByText('A Note Array has 2 to 24 Notes').waitFor();
+      await page.fill('#vb-across', '2');
       await submit(page);
       await page.getByText('Almost there').waitFor();
       assert.equal(await page.locator('.vb-preview').count(), 0);
@@ -301,9 +314,17 @@ describe('views', () => {
 
       await page.getByRole('button', { name: 'Duplicate' }).click();
       assert.equal(await page.inputValue('#name'), 'Blue 2');
+      await page.fill('#name', 'blue');
+      await page.click('#save');
+      await page.getByText('There already is a design blue of this size').waitFor();
+      await page.fill('#name', 'Blue 2');
       await page.click('#save');
       await page.getByRole('heading', { name: 'Blue 2' }).waitFor();
       assert.equal(homey.app.designs.list().length, 2);
+      await page.getByRole('button', { name: 'Duplicate' }).last().click();
+      assert.equal(await page.inputValue('#name'), 'Blue 3');
+      await page.click('#close');
+      await page.locator('#overview').waitFor();
 
       await page.getByRole('button', { name: 'Delete' }).first().click();
       await page.getByRole('heading', { name: 'Blue 2' }).waitFor();

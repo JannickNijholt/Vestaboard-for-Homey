@@ -31,10 +31,16 @@ class FakeTransport {
     this.lastWrite = -Infinity;
     /** @type {Promise<void>|null} */
     this.gate = null;
+    /** @type {Promise<void>|null} */
+    this.readGate = null;
+    /** @type {{ row: number, col: number, before: any }[]} */
+    this.missed = [];
   }
 
-  async read() {
+  async read(options) {
     this.reads += 1;
+    this.readWith = options;
+    if (this.readGate) await this.readGate;
     if (this.error) throw this.error;
     return {
       grid: this.grid, id: this.via === 'cloud' ? this.id : null, failures: [], via: this.via,
@@ -51,8 +57,13 @@ class FakeTransport {
     this.lastWrite = this.clock.now();
     this.grid = grid;
     this.id = `sent-${this.writes.length + 1}`;
-    this.writes.push({ code: grid[0][0], ...options });
-    return { id: this.via === 'cloud' ? this.id : null, failures: [], via: this.via };
+    const { transition, speed, forced } = options;
+    this.writes.push({
+      code: grid[0][0], transition, speed, forced,
+    });
+    return {
+      id: this.via === 'cloud' ? this.id : null, failures: [], missed: this.missed, via: this.via,
+    };
   }
 
   get codes() {
@@ -418,6 +429,32 @@ describe('board engine', () => {
       assert.deepEqual(board.codes, [2]);
     });
 
+    test('skips a temporary message that is overtaken by the quiet hours', async () => {
+      const online = create('cloud');
+      quiet = null;
+      await online.show(fill(2));
+      assert.equal(await online.show(fill(5), { duration: MINUTE }), 'queued');
+      assert.equal(await online.show(fill(3)), 'after_temporary');
+      quiet = clock.now() + HOUR;
+      await clock.advance(20 * SECOND);
+      assert.equal(online.isTemporary, false);
+      assert.deepEqual(board.codes, [2]);
+      await clock.advance(HOUR);
+      assert.deepEqual(board.codes, [2, 3]);
+      assert.equal(clock.timers.size, 0);
+    });
+
+    test('leaves the board alone when nothing else waits', async () => {
+      const online = create('cloud');
+      quiet = null;
+      await online.show(fill(2));
+      await online.show(fill(5), { duration: MINUTE });
+      quiet = clock.now() + HOUR;
+      await clock.advance(2 * HOUR);
+      assert.deepEqual(board.codes, [2]);
+      assert.deepEqual(events.filter(([name]) => name === 'temporary'), [['temporary', true], ['temporary', false]]);
+    });
+
     test('shows urgent messages, and cleans up after them', async () => {
       assert.equal(await engine.show(fill(5), { duration: MINUTE, urgent: true }), 'shown');
       await clock.advance(MINUTE);
@@ -480,6 +517,171 @@ describe('board engine', () => {
         assert.equal(engine.isTemporary, false);
       }
     });
+  });
+
+  describe('while something else is going on', () => {
+    /** Keep the board busy until the result is called. */
+    const hold = (gate) => {
+      let open = () => {};
+      board[gate] = new Promise((resolve) => {
+        open = () => {
+          board[gate] = null;
+          resolve(undefined);
+        };
+      });
+      return () => open();
+    };
+
+    const failAfterNextMessage = () => {
+      const { write } = board;
+      board.write = async (...args) => {
+        const result = await write.apply(board, args);
+        Object.assign(board, { write, error: offline });
+        return result;
+      };
+    };
+
+    test('returns to a message that was read just before a temporary one', async () => {
+      await engine.show(fill(2));
+      await clock.advance(MINUTE);
+      board.grid = fill(7);
+      const open = hold('readGate');
+      const reading = engine.sync();
+      await FakeClock.settle();
+      const showing = engine.show(fill(5), { duration: MINUTE });
+      open();
+      await Promise.all([reading, showing]);
+      await clock.advance(MINUTE);
+      assert.deepEqual(board.codes, [2, 5, 7]);
+    });
+
+    test('ends a temporary message although its successor failed', async () => {
+      await engine.show(fill(2));
+      const open = hold('gate');
+      failAfterNextMessage();
+      const first = engine.show(fill(5), { duration: MINUTE });
+      await FakeClock.settle();
+      const second = engine.show(fill(6), { duration: HOUR });
+      open();
+      await first;
+      await assert.rejects(second, offline);
+      assert.deepEqual(engine.temporary?.grid, fill(5));
+      board.error = null;
+      await clock.advance(MINUTE);
+      assert.deepEqual(board.codes, [2, 5, 2]);
+    });
+
+    test('returns to a delivered message when the next one fails', async () => {
+      await engine.show(fill(2));
+      const open = hold('gate');
+      failAfterNextMessage();
+      const first = engine.show(fill(3));
+      await FakeClock.settle();
+      const second = engine.show(fill(4));
+      open();
+      await first;
+      await assert.rejects(second, offline);
+      assert.deepEqual(engine.base?.grid, fill(3));
+      assert.equal(engine.dirty, false);
+    });
+
+    test('doesn\'t lose a message that waited for a temporary one that failed', async () => {
+      await engine.show(fill(2));
+      const open = hold('gate');
+      board.error = offline;
+      const temporary = engine.show(fill(5), { duration: MINUTE });
+      await FakeClock.settle();
+      assert.equal(await engine.show(fill(3)), 'after_temporary');
+      open();
+      await assert.rejects(temporary, offline);
+      board.error = null;
+      await clock.advance(MINUTE);
+      assert.deepEqual(board.codes, [2, 3]);
+    });
+  });
+
+  describe('when it isn\'t clear whether a message arrived', () => {
+    const lost = new VestaboardError(ErrorCode.TIMEOUT, 'no answer', { sent: true });
+
+    /** The board gets the message, but its answer doesn't. */
+    const loseAnswer = ({ isAway = false } = {}) => {
+      const { write } = board;
+      board.write = async (...args) => {
+        await write.apply(board, args);
+        board.write = write;
+        if (isAway) board.error = offline;
+        throw lost;
+      };
+    };
+
+    beforeEach(async () => {
+      await engine.show(fill(2));
+      await clock.advance(MINUTE);
+      events.length = 0;
+    });
+
+    test('looks on the board', async () => {
+      loseAnswer();
+      assert.equal(await engine.show(fill(3)), 'shown');
+      assert.deepEqual(engine.base?.grid, fill(3));
+      assert.deepEqual(events, [['failure', 'timeout'], ['change', 3, false]]);
+    });
+
+    test('still ends a temporary message', async () => {
+      loseAnswer();
+      assert.equal(await engine.show(fill(5), { duration: MINUTE }), 'shown');
+      assert.equal(engine.isTemporary, true);
+      await clock.advance(MINUTE);
+      assert.deepEqual(board.codes, [2, 5, 2]);
+      assert.deepEqual(events.filter(([name]) => name === 'temporary'), [['temporary', true], ['temporary', false]]);
+    });
+
+    test('recognises it later on', async () => {
+      loseAnswer({ isAway: true });
+      await assert.rejects(engine.show(fill(5), { duration: HOUR }), lost);
+      assert.equal(engine.isTemporary, false);
+      board.error = null;
+      await clock.advance(MINUTE);
+      await engine.sync();
+      assert.equal(engine.isTemporary, true);
+      await clock.advance(HOUR);
+      assert.deepEqual(board.codes, [2, 5, 2]);
+    });
+
+    test('fails when the message isn\'t there', async () => {
+      board.write = async () => {
+        throw lost;
+      };
+      await assert.rejects(engine.show(fill(3)), lost);
+      assert.deepEqual(engine.base?.grid, fill(2));
+    });
+  });
+
+  test('doesn\'t keep waiting for the cloud after another failure', async () => {
+    create('cloud');
+    await engine.show(fill(2));
+    assert.equal(await engine.show(fill(3)), 'queued');
+    board.error = offline;
+    await clock.advance(16 * SECOND);
+    board.error = null;
+    // The next attempt would be in 15 seconds, but the user asks for one now
+    assert.equal(await engine.show(fill(4), { urgent: true }), 'shown');
+    assert.deepEqual(board.codes, [2, 4]);
+  });
+
+  test('remembers which Notes missed a message', async () => {
+    await engine.show(fill(2));
+    board.missed = [{ row: 0, col: 1, before: fill(2) }];
+    await engine.show(fill(3));
+    assert.deepEqual(state.missed, board.missed);
+    engine.destroy();
+    create(null, state);
+    await engine.sync();
+    assert.deepEqual(board.readWith, { expected: fill(3), missed: board.missed, isSettling: false });
+    // The next message is one for all of them
+    board.missed = [];
+    await engine.show(fill(4));
+    assert.deepEqual(state.missed, []);
   });
 
   test('stops when it is destroyed', async () => {

@@ -58,6 +58,16 @@ function drawBoard(grid, look) {
 
 // Overview
 
+/** A name for a copy that no other design has. */
+function getCopyName(name) {
+  const isTaken = (candidate) => state.designs.some((design) => design.name.toLowerCase() === candidate.toLowerCase());
+  const original = name.replace(/ \d+$/, '');
+  const base = (isTaken(original) ? original : name).slice(0, find('name').maxLength - 4);
+  let number = 2;
+  while (isTaken(`${base} ${number}`)) number += 1;
+  return `${base} ${number}`;
+}
+
 function renderDesigns() {
   find('no-designs').hidden = state.designs.length > 0;
   const designs = [...state.designs].sort((a, b) => a.name.localeCompare(b.name));
@@ -74,7 +84,7 @@ function renderDesigns() {
         }, t('settings.show')),
         target,
         h('button', { type: 'button', onclick: () => openEditor(design) }, t('settings.edit')),
-        h('button', { type: 'button', onclick: () => openEditor({ name: t('settings.copy_of', { name: design.name }), grid: design.grid }) }, t('settings.duplicate')),
+        h('button', { type: 'button', onclick: () => openEditor({ name: getCopyName(design.name), grid: design.grid }) }, t('settings.duplicate')),
         h('button', { type: 'button', class: 'is-danger', onclick: () => removeDesign(design) }, t('settings.delete')),
       ]),
     ]);

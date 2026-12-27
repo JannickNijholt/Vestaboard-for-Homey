@@ -27,14 +27,18 @@ const isLocalComplete = () => state.context.tiles.length > 0
   && state.context.tiles.length === state.context.tilesX * state.context.tilesY;
 
 /** Errors that need other words here than on a device. */
-const ERROR_TEXTS = { invalid_key: 'pair.local.invalid_key', invalid_token: 'pair.cloud.invalid_token' };
+const ERROR_TEXTS = {
+  invalid_key: 'pair.local.invalid_key',
+  invalid_token: 'pair.cloud.invalid_token',
+  wrong_size: 'pair.arrange.invalid',
+};
 
 /** Ask the driver something. Fails with a text for the user. */
 async function ask(event, data) {
   const answer = await Homey.emit(event, data);
   if (answer?.ok) return answer.result;
   const text = ERROR_TEXTS[answer?.code];
-  const error = new Error((text && t(text)) || answer?.message || t('pair.unknown_error'));
+  const error = new Error((text && t(text, { max: state.context?.maxTiles })) || answer?.message || t('pair.unknown_error'));
   error.newKey = answer?.newKey;
   throw error;
 }
@@ -145,7 +149,7 @@ function showChoice() {
 }
 
 /** Choose how the Notes of an array hang. */
-function showArrangement(next) {
+function showArrangement(next, previous = back) {
   const { context } = state;
   const isPreset = (tilesX, tilesY) => VB.NOTE_ARRAY_PRESETS.some((preset) => preset.tilesX === tilesX && preset.tilesY === tilesY);
   let { tilesX, tilesY } = context.tilesX * context.tilesY > 1 ? context : VB.NOTE_ARRAY_PRESETS[0];
@@ -204,14 +208,16 @@ function showArrangement(next) {
         next();
       },
     }),
-    button(t('pair.back'), back),
+    button(t('pair.back'), previous),
   );
 }
 
 /** Where the back button leads: to what has been set up, or to the beginning. */
 function back() {
-  const hasConnection = state.context.hasCloud || isLocalComplete();
-  if (hasConnection || state.context.isRepair) showFinish();
+  const { context } = state;
+  const isArranged = !isArray() || context.tilesX * context.tilesY > 1;
+  const isConnected = isArranged && (context.hasCloud || isLocalComplete());
+  if (isConnected || context.isRepair) showFinish();
   else showChoice();
 }
 
@@ -350,7 +356,7 @@ function showCloud() {
         Object.assign(context, { tilesX: result.tilesX, tilesY: result.tilesY });
         state.grids.cloud = result.grid;
         // Without a message on the board its size is unknown
-        if (isArray() && !result.isLayoutKnown && context.tiles.length === 0) showArrangement(showFinish);
+        if (isArray() && !result.isLayoutKnown && context.tiles.length === 0) showArrangement(showFinish, showCloud);
         else showFinish();
       },
     }),

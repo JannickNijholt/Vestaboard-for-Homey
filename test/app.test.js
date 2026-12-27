@@ -258,6 +258,84 @@ describe('app', () => {
       assert.equal(board.grid.flat().filter(Boolean).length, 5);
     });
 
+    it('notices at the start that a board has moved', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      const { fields } = device;
+      fields.store.tiles[0].mac = '4c:93:a6:00:00:01';
+      await homey.stop();
+      await board.stop();
+      await board.start(0);
+
+      homey = await new FakeHomey().start();
+      homey.discovery.getStrategy('vestaboard').results = { a: { id: '4c93a6000001', address: board.host } };
+      const again = await homey.addDevice('flagship', fields);
+      assert.equal(again.getSetting('address'), board.host);
+      await again.engine.sync();
+      assert.equal(again.getAvailable(), true);
+    });
+
+    it('searches when another device took over the address', async () => {
+      const [board, other] = [await createLocalBoard(), await createLocalBoard({ key: 'other-key' })];
+      const device = await pairLocal('flagship', board);
+      homey.app.discovery.relocate = async (tile, taken) => {
+        assert.deepEqual([tile.key, taken], ['local-key', []]);
+        return board.host;
+      };
+      await device.storeTiles([{ ...device.connections.tiles[0], host: other.host }]);
+      device.replaceTransport();
+      await assert.rejects(device.engine.sync());
+      await until(() => device.connections.tiles[0].host === board.host);
+      await until(() => device.getAvailable());
+    });
+
+    it('is repaired at another address without entering the key again', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      await board.stop();
+      await board.start(0);
+      const session = await homey.repair(device);
+      await ask(session, 'connect_local', { host: board.host, credential: '' });
+      await ask(session, 'finish', {});
+      assert.equal(device.getSetting('address'), board.host);
+      await homey.runAction('show_text', { device, text: 'back' });
+      assert.equal(board.grid.flat().filter(Boolean).length, 4);
+    });
+
+    it('tells the widgets when it comes and goes', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      await until(() => homey.realtime.at(-1)?.data.isAvailable === true);
+      await board.stop();
+      for (let i = 0; i < 3; i++) await device.engine.sync().catch(() => {});
+      await until(() => homey.realtime.at(-1).data.isAvailable === false, 'news about the failure');
+      await board.start();
+      await device.engine.sync();
+      await until(() => homey.realtime.at(-1).data.isAvailable === true, 'news about the recovery');
+    });
+
+    it('tells the widgets how long a temporary message lasts', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      const ends = [];
+      for (const amount of [1, 2]) {
+        await homey.runAction('show_text_temporary', { device, text: 'same', amount, unit: 'hours' });
+        await until(() => homey.realtime.at(-1).data.temporaryUntil > (ends.at(-1) ?? 0), 'a new end time');
+        ends.push(homey.realtime.at(-1).data.temporaryUntil);
+      }
+      assert.ok(ends[1] - ends[0] >= 3600 * 1000);
+    });
+
+    it('removes a warning from before a restart', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      assert.equal(device.warning, null);
+      device.warningText = 'old';
+      device.warning = undefined;
+      await device.engine.sync();
+      await until(() => device.warningText === null);
+    });
+
     it('takes over settings', async () => {
       const board = await createLocalBoard();
       const device = await pairLocal('flagship', board);
@@ -293,6 +371,26 @@ describe('app', () => {
       assert.equal(board.muted, true);
       await homey.runAction('unmute', { device });
       assert.equal(board.muted, false);
+    });
+
+    it('puts the transition of the board back, also after a restart', async () => {
+      const board = cloud.addBoard('token');
+      const device = await pairCloud('flagship', 'token');
+      await homey.runAction('show_text_layout', {
+        device, text: 'hi', justify: 'left', align: 'top', transition: 'wave', speed: 'fast',
+      });
+      assert.equal(board.shownWith.transition, 'wave');
+      const { fields } = device;
+      await homey.stop();
+      assert.equal(fields.store.cloudMemory.originalTransition.transition, 'classic');
+
+      homey = await new FakeHomey().start();
+      const again = await homey.addDevice('flagship', fields);
+      // The cloud still needs time between messages
+      await homey.runAction('show_text', { device: again, text: 'later' });
+      assert.equal(again.engine.isRateLimited, true);
+      await homey.removeDevice(again);
+      await until(() => board.transition.transition === 'classic');
     });
 
     it('refuses the wrong model, a wrong token and a board that is there already', async () => {
@@ -401,6 +499,51 @@ describe('app', () => {
       await homey.runAction('show_text', { device, text: 'wide' });
       assert.equal(board.grid.length, 3);
       assert.equal(board.grid[1].length, 60);
+    });
+
+    it('catches up after a restart', async () => {
+      const { device, boards } = await pairArray(2, 1);
+      await boards[1].stop();
+      await homey.runAction('fill', { device, color: 'green' });
+      const { fields } = device;
+      await homey.stop();
+      await boards[1].start();
+      homey = await new FakeHomey().start();
+      const again = await homey.addDevice('note-array', fields);
+      await again.engine.sync();
+      assert.ok(boards[1].grid.flat().every((code) => code === CHIP.green));
+      assert.deepEqual(again.engine.missed, []);
+    });
+
+    it('can get another arrangement when it is repaired', async () => {
+      const { device } = await pairArray(2, 1);
+      await homey.runAction('fill', { device, color: 'green' });
+      const session = await homey.repair(device);
+      await ask(session, 'set_layout', { tilesX: 2, tilesY: 2 });
+      for (const col of [0, 1]) {
+        const board = await createLocalBoard({ rows: 3, cols: 15, key: `lower-${col}` });
+        await ask(session, 'connect_local', {
+          host: board.host, credential: board.key, row: 1, col,
+        });
+      }
+      await ask(session, 'finish', {});
+      assert.deepEqual([device.geometry.rows, device.geometry.cols], [6, 30]);
+      await until(() => device.engine.shown?.length === 6);
+      const lower = servers.at(-1);
+      await homey.runAction('fill', { device, color: 'red' });
+      assert.ok(lower.grid.flat().every((code) => code === CHIP.red));
+      await until(() => homey.realtime.at(-1).data.grid?.[5][29] === CHIP.red);
+      const png = await device.image.read();
+      assert.ok(png.length > 0);
+    });
+
+    it('needs an arrangement when the cloud doesn\'t know it', async () => {
+      cloud.addBoard('array', { rows: 6, cols: 30, grid: null });
+      const session = await homey.pair('note-array');
+      assert.equal((await ask(session, 'connect_cloud', { token: 'array' })).isLayoutKnown, false);
+      assert.equal((await session.emit('finish', {})).code, 'wrong_size');
+      await ask(session, 'set_layout', { tilesX: 2, tilesY: 2 });
+      await ask(session, 'finish', {});
     });
 
     it('refuses the same Note twice and impossible sizes', async () => {

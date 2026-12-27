@@ -211,6 +211,7 @@ const ErrorCode = Object.freeze({
   DESIGN_NOT_FOUND: 'design_not_found',
   DESIGN_WRONG_SIZE: 'design_wrong_size',
   NAME_REQUIRED: 'name_required',
+  NAME_TAKEN: 'name_taken',
   TOO_MANY_DESIGNS: 'too_many_designs',
   INVALID_ADDRESS: 'invalid_address',
   INVALID_TIME: 'invalid_time',
@@ -727,6 +728,20 @@ function isBlank(grid, boardColor = 'black') {
 }
 
 /**
+ * Whether the eye can tell two grids apart.
+ *
+ * @param {Grid} a
+ * @param {Grid} b
+ * @param {'black'|'white'} boardColor
+ */
+function looksSame(a, b, boardColor) {
+  const chip = blankChip(boardColor);
+  const see = (/** @type {number} */ code) => (code === chip ? BLANK : code);
+  return a.length === b.length && a.every((row, y) => row.length === b[y].length
+    && row.every((code, x) => see(code) === see(b[y][x])));
+}
+
+/**
  * Replace the "filled" chip, which the Local API doesn't know, by the chip with
  * the same look: white on a black board and black on a white board.
  *
@@ -781,6 +796,7 @@ module.exports = {
   assertGrid,
   blankChip,
   isBlank,
+  looksSame,
   resolveFilled,
   sliceGrid,
   pasteGrid,
@@ -1410,6 +1426,16 @@ function drawBoard(grid, look) {
 
 // Overview
 
+/** A name for a copy that no other design has. */
+function getCopyName(name) {
+  const isTaken = (candidate) => state.designs.some((design) => design.name.toLowerCase() === candidate.toLowerCase());
+  const original = name.replace(/ \d+$/, '');
+  const base = (isTaken(original) ? original : name).slice(0, find('name').maxLength - 4);
+  let number = 2;
+  while (isTaken(`${base} ${number}`)) number += 1;
+  return `${base} ${number}`;
+}
+
 function renderDesigns() {
   find('no-designs').hidden = state.designs.length > 0;
   const designs = [...state.designs].sort((a, b) => a.name.localeCompare(b.name));
@@ -1426,7 +1452,7 @@ function renderDesigns() {
         }, t('settings.show')),
         target,
         h('button', { type: 'button', onclick: () => openEditor(design) }, t('settings.edit')),
-        h('button', { type: 'button', onclick: () => openEditor({ name: t('settings.copy_of', { name: design.name }), grid: design.grid }) }, t('settings.duplicate')),
+        h('button', { type: 'button', onclick: () => openEditor({ name: getCopyName(design.name), grid: design.grid }) }, t('settings.duplicate')),
         h('button', { type: 'button', class: 'is-danger', onclick: () => removeDesign(design) }, t('settings.delete')),
       ]),
     ]);
