@@ -263,10 +263,9 @@ class FakeHomey {
       this.missingTexts.add(key);
       return null;
     }
-    return text.replace(/\{\{(\w+)\}\}/g, (match, name) => {
-      if (tokens[name] === undefined) this.missingTexts.add(`${key} (${name})`);
-      return String(tokens[name] ?? match);
-    });
+    const result = Object.entries(tokens).reduce((value, [name, token]) => value.replace(new RegExp(`__${name}__`, 'g'), token), text);
+    if (/__\w+?__|\{\{/.test(result)) this.missingTexts.add(`${key}: ${result}`);
+    return result;
   }
 
   setTimeout(callback, ms) {

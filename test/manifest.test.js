@@ -19,7 +19,7 @@ function flatten(texts, prefix = '') {
   )));
 }
 
-const tokensOf = (text) => (text.match(/\{\{\w+\}\}|\{link\}/g) ?? []).sort();
+const tokensOf = (text) => (text.match(/__\w+?__|\{address\}/g) ?? []).sort();
 
 function listFiles(folder) {
   return fs.readdirSync(path.join(ROOT, folder), { recursive: true, withFileTypes: true })
@@ -36,6 +36,7 @@ describe('texts', () => {
     for (const [key, text] of Object.entries(english)) {
       assert.ok(text.trim() && dutch[key].trim(), key);
       assert.deepEqual(tokensOf(dutch[key]), tokensOf(text), key);
+      assert.doesNotMatch(text + dutch[key], /\{\{/, `Homey fills in __name__, not {{name}}: ${key}`);
     }
   });
 

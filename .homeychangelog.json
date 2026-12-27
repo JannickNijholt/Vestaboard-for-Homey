@@ -10,5 +10,9 @@
   "1.0.2": {
     "en": "Describes a drawing on the board more clearly: by the name of its design, or by its colors. The tag with lines has the whole drawing.",
     "nl": "Omschrijft een tekening op het bord duidelijker: met de naam van het ontwerp, of met de kleuren. De tag met regels bevat de hele tekening."
+  },
+  "1.0.3": {
+    "en": "Fills in names, numbers and reasons in messages, such as the explanation of an error.",
+    "nl": "Vult namen, aantallen en redenen in meldingen in, zoals de uitleg bij een fout."
   }
 }

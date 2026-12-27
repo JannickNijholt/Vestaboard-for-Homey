@@ -21,7 +21,9 @@ function createClient(kind, texts, options) {
         window.__call('missingText', key);
         return null;
       }
-      return text.replace(/\{\{(\w+)\}\}/g, (match, name) => String(tokens[name] ?? match));
+      const result = Object.entries(tokens).reduce((value, [name, token]) => value.replace(new RegExp(`__${name}__`, 'g'), token), text);
+      if (/__\w+?__|\{\{/.test(result)) window.__call('missingText', `${key}: ${result}`);
+      return result;
     },
     on(event, listener) {
       (listeners[event] ??= []).push(listener);
