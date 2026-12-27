@@ -22,5 +22,9 @@
   "1.2.0": {
     "en": "An emoji button, with the heart of your board, smileys, and small drawings of colored flaps such as a cake, a sun or a tree. Smileys in a text, also from a Flow, become :) on the board.",
     "nl": "Een emoji-knop, met het hartje van je bord, smileys, en kleine tekeningen van gekleurde flappen, zoals een taart, een zon of een kerstboom. Smileys in een tekst, ook uit een Flow, worden :) op het bord."
+  },
+  "1.2.1": {
+    "en": "Tapping quickly no longer zooms in while you write on the board.",
+    "nl": "Snel achter elkaar tikken zoomt niet meer in terwijl je op het bord schrijft."
   }
 }

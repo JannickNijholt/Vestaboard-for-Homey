@@ -438,6 +438,21 @@ describe('views', () => {
       await page.close();
     });
 
+    it('does not zoom in when the user taps quickly', async () => {
+      const board = await createBoard();
+      const { page } = await write(board, 0, 0);
+      await page.locator('[data-tool=emoji]').click();
+      assert.match(await page.locator('meta[name=viewport]').last().getAttribute('content'), /user-scalable=no/);
+      const actions = await page.locator('html, button').evaluateAll((all) => all.map((element) => getComputedStyle(element).touchAction));
+      assert.deepEqual([...new Set(actions)], ['manipulation']);
+      assert.equal(await page.locator('#board').evaluate((element) => getComputedStyle(element).touchAction), 'none');
+      await page.close();
+
+      const settings = await host.openSettings();
+      assert.equal(await settings.page.evaluate(() => getComputedStyle(document.documentElement).touchAction), 'manipulation');
+      await settings.page.close();
+    });
+
     it('stays on the board', async () => {
       const board = await createBoard();
       const { page } = await write(board, 5, 20);

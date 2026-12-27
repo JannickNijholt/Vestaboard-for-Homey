@@ -1,3 +1,6 @@
+/* Two quick taps, such as for two hearts, would make an iPhone zoom in */
+html, button { touch-action: manipulation; }
+
 .vb-board {
   position: relative;
   width: 100%;
