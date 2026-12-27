@@ -39,7 +39,6 @@ class VestaboardApp extends Homey.App {
   onDiscoveryResult(result) {
     const report = () => {
       const mac = normalizeMac(result.mac) ?? normalizeMac(result.id);
-      if (!mac || !result.address) return;
       for (const board of this.getBoards()) {
         board.onAddressFound?.(mac, result.address).catch((/** @type {any} */ error) => this.error(error));
       }

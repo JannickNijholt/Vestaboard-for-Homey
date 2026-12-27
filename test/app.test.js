@@ -268,11 +268,46 @@ describe('app', () => {
       await board.start(0);
 
       homey = await new FakeHomey().start();
-      homey.discovery.getStrategy('vestaboard').results = { a: { id: '4c93a6000001', address: board.host } };
+      homey.discovery.getStrategy('vestaboard').results = {
+        a: { id: '4c93a6000001', address: board.host },
+        b: { id: '4c93a6000001' },
+        c: { id: 'unknown', address: '192.0.2.1' },
+      };
       const again = await homey.addDevice('flagship', fields);
       assert.equal(again.getSetting('address'), board.host);
       await again.engine.sync();
       assert.equal(again.getAvailable(), true);
+      await again.storeTiles([{ ...again.connections.tiles[0], mac: null }]);
+      await again.onAddressFound(null, '192.0.2.1');
+      assert.equal(again.connections.tiles[0].host, board.host);
+    });
+
+    it('keeps a temporary message that can\'t be seen', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      await homey.runAction('show_text', { device, text: 'first' });
+      const code = JSON.stringify(createGrid(6, 22, CHIP.black));
+      await device.showCode(code, { duration: 60000 });
+      device.engine.settleUntil = 0;
+      await device.engine.sync();
+      assert.equal(await homey.checkCondition('is_temporary', { device }), true);
+      assert.equal(await homey.checkCondition('is_blank', { device }), true);
+    });
+
+    it('saves everything before it stops', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      await homey.runAction('show_text_temporary', { device, text: 'hi', amount: 1, unit: 'hours' });
+      const { setStoreValue } = device;
+      device.setStoreValue = async (...args) => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        });
+        return setStoreValue.apply(device, args);
+      };
+      await device.onUninit();
+      assert.ok(device.fields.store.engine.temporary.until > Date.now());
+      assert.ok(device.fields.store.cloudMemory);
     });
 
     it('searches when another device took over the address', async () => {

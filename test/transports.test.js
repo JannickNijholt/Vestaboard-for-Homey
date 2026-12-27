@@ -190,7 +190,7 @@ describe('local Note Array', () => {
     await notes[3].stop();
     const { missed, failures } = await array.write(createGrid(6, 30, 6), { expected: createGrid(6, 30, 5) });
     assert.deepEqual(failures.map(({ row, col }) => [row, col]), [[1, 1]]);
-    assert.deepEqual(missed, [{ row: 1, col: 1, before: createGrid(3, 15, 5) }]);
+    assert.deepEqual(missed, [{ row: 1, col: 1, before: [createGrid(3, 15, 5)] }]);
     return missed;
   }
 
@@ -202,9 +202,9 @@ describe('local Note Array', () => {
     assert.equal(gridsEqual(away.grid, expected), true);
     assert.deepEqual(away.missed, missed);
 
-    // Another message in the meantime: it still shows the one from before both
+    // Another message in the meantime: it may show any of the ones before
     ({ missed } = await array.write(createGrid(6, 30, 7), { expected, missed: away.missed }));
-    assert.deepEqual(missed, away.missed);
+    assert.deepEqual(missed[0].before, [createGrid(3, 15, 5), createGrid(3, 15, 6)]);
 
     // Once it is back, it gets the message it missed
     await notes[3].start();
@@ -236,6 +236,19 @@ describe('local Note Array', () => {
     });
     assert.equal((await array.read({ expected, missed })).grid?.[5][29], 8);
     assert.equal(notes[3].writes().length, writes);
+  });
+
+  test('recognises what a Note may show when it is back', async () => {
+    const expected = createGrid(6, 30, 7);
+    const { missed } = await array.write(expected, { expected: createGrid(6, 30, 6), missed: await missMessage() });
+    await notes[3].start();
+    // The message before did arrive after all, or it lost its power
+    for (const code of [6, 0]) {
+      notes[3].grid = createGrid(3, 15, code);
+      const { grid } = await array.read({ expected, missed });
+      assert.equal(gridsEqual(grid, expected), true);
+      assert.equal(gridsEqual(notes[3].grid, createGrid(3, 15, 7)), true);
+    }
   });
 
   test('tries again when a Note fails to catch up', async () => {
@@ -307,6 +320,10 @@ describe('cloud', () => {
     time += 10000;
     await cloud.write(createGrid(6, 22, 2));
     assert.equal(board.grid[0][0], 2);
+    // Not for an hour when the clock is set back
+    time -= 3600 * 1000;
+    await cloud.write(createGrid(6, 22, 3));
+    assert.equal(board.grid[0][0], 3);
   });
 
   test('explains what went wrong', async () => {

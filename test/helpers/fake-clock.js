@@ -17,8 +17,8 @@ class FakeClock {
   }
 
   /** Let everything that doesn't depend on time finish. */
-  static async settle() {
-    for (let i = 0; i < 20; i++) {
+  static async settle(rounds = 20) {
+    for (let i = 0; i < rounds; i++) {
       await new Promise((resolve) => {
         setImmediate(resolve);
       });
