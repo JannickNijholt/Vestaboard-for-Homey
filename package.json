@@ -1,8 +1,14 @@
 {
   "name": "com.jannicknijholt.vestaboard",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Vestaboard app for Homey: Flagship, Note and Note Arrays over the Local API or the Vestaboard cloud",
   "private": true,
+  "license": "MIT",
+  "author": "Jannick Nijholt",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JannickNijholt/Vestaboard-for-Homey.git"
+  },
   "main": "app.js",
   "engines": {
     "node": ">=18"

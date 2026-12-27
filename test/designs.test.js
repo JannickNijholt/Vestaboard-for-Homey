@@ -2,6 +2,7 @@
 
 const { test, describe, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
+const { CHIP } = require('../lib/characters');
 const { DesignStore } = require('../lib/designs');
 const { createGrid } = require('../lib/grid');
 
@@ -31,6 +32,14 @@ describe('designs', () => {
     designs.save({ name: 'Heart', grid: createGrid(6, 22, 1) });
     designs.save({ ...first, name: 'HEART' });
     assert.deepEqual(names(), ['HEART', 'Sun', 'Heart']);
+  });
+
+  test('are recognised on both colors of board', () => {
+    const { id } = designs.save({ name: 'Rain', grid: createGrid(3, 15, CHIP.filled) });
+    assert.equal(designs.find(createGrid(3, 15, CHIP.white), 'black')?.id, id);
+    assert.equal(designs.find(createGrid(3, 15, CHIP.black), 'white')?.id, id);
+    assert.equal(designs.find(createGrid(3, 15, CHIP.filled), 'white')?.id, id);
+    assert.equal(designs.find(createGrid(3, 15, CHIP.white), 'white'), null);
   });
 
   test('can be replaced by name when asked to', () => {

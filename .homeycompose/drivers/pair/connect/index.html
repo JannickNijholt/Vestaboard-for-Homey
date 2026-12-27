@@ -66,7 +66,9 @@ html, button { touch-action: manipulation; }
 }
 </style>
 <style>
+.vb-scroller { position: relative; overflow-x: auto; overflow-y: hidden; }
 .vb-board.is-editable { cursor: crosshair; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vb-board.is-editable.is-large:not(.is-painting) { touch-action: manipulation; }
 .vb-flap.is-cursor { z-index: 1; outline: 2px solid #2083d5; outline-offset: 1px; animation: vb-cursor 1.2s steps(1) infinite; }
 @keyframes vb-cursor { 60% { outline-color: rgba(32, 131, 213, 0.35); } }
 
@@ -79,6 +81,13 @@ html, button { touch-action: manipulation; }
 .vb-palette { display: flex; flex: 1; gap: 4px; margin: 0 2px; min-width: 0; }
 .vb-palette button { flex: 1; min-width: 0; border-radius: 6px; }
 .vb-tools .is-selected { outline: 3px solid #2083d5; outline-offset: 1px; }
+
+/* Enough room for a finger on every color */
+@media (max-width: 400px) {
+  .vb-tools { flex-wrap: wrap; }
+  .vb-tools .vb-tool { flex: 1; }
+  .vb-palette { order: 1; flex: 1 0 100%; margin: 0; }
+}
 
 .vb-tools, .vb-emoji { user-select: none; -webkit-user-select: none; }
 .vb-emoji { margin-top: 10px; }
@@ -172,7 +181,6 @@ button.vb-card:disabled { opacity: 0.5; cursor: default; }
 .vb-tile.is-done { border-style: solid; background: rgba(31, 154, 68, 0.18); }
 .vb-tile.is-selected { border: 2px solid #2083d5; }
 
-.vb-canvas { position: relative; }
 #vb-pair .vb-canvas ~ .vb-hint { margin: 10px 0 12px; }
 #vb-pair .vb-edits { margin: 0 0 16px; }
 #vb-pair .vb-result { margin: 12px 0 4px; }
@@ -1336,6 +1344,9 @@ function setDisabled(button, isDisabled) {
   button.classList.toggle('is-disabled', isDisabled);
 }
 
+/** In the units of `SIZES`. */
+const FONT_SIZE = 33;
+
 /**
  * Draws a board that turns its flaps like a real one.
  *
@@ -1353,6 +1364,7 @@ class BoardView {
     this.shown = null;
     this.board = null;
     this.animation = 0;
+    this.pen = document.createElement('canvas').getContext('2d');
     const resize = () => this.resize();
     if (typeof ResizeObserver === 'undefined') window.addEventListener('resize', resize);
     else new ResizeObserver(resize).observe(element);
@@ -1391,6 +1403,7 @@ class BoardView {
       this.element.append(flap);
       return flap;
     }));
+    this.font = getComputedStyle(this.flaps[0][0]).fontFamily || 'sans-serif';
     this.width = 0;
     this.resize();
   }
@@ -1421,7 +1434,7 @@ class BoardView {
     this.flaps.forEach((line, row) => line.forEach((flap, col) => {
       const { left, top } = this.place(row, col);
       Object.assign(flap.style, {
-        left: px(left), top: px(top), width: px(flapWidth), height: px(flapHeight), fontSize: px(33),
+        left: px(left), top: px(top), width: px(flapWidth), height: px(flapHeight), fontSize: px(FONT_SIZE),
       });
     }));
   }
@@ -1434,7 +1447,23 @@ class BoardView {
     flap.classList.toggle('is-chip', isChip);
     flap.classList.toggle('is-heart', isHeart);
     flap.style.background = isChip ? VB.CHIP_COLORS[chip] : '';
-    flap.textContent = isChip || code === VB.BLANK ? '' : isHeart ? '♥' : VB.decodeCode(code);
+    const text = isChip || code === VB.BLANK ? '' : isHeart ? '♥' : VB.decodeCode(code);
+    const scale = this.squeeze(text);
+    if (scale === 1) {
+      flap.textContent = text;
+      return;
+    }
+    const letter = document.createElement('span');
+    letter.textContent = text;
+    letter.style.transform = `${isHeart ? 'scale' : 'scaleX'}(${scale.toFixed(2)})`;
+    flap.replaceChildren(letter);
+  }
+
+  /** A wide letter such as the W is narrower on a board, so it fits on its flap. */
+  squeeze(text) {
+    if (!text.trim()) return 1;
+    this.pen.font = `500 ${FONT_SIZE}px ${this.font}`;
+    return Math.min(1, (VB.SIZES.flapWidth - 1) / this.pen.measureText(text).width);
   }
 
   stop() {
@@ -1530,6 +1559,8 @@ const MAX_UNDO = 50;
 const DURATIONS = [0, 1, 5, 15, 60, 240];
 /** Always in the text field, so the keyboard of a phone has something to delete. */
 const FILLER = '\u200b';
+/** Flaps in pixels: the board scrolls when they get too small to tap. */
+const FLAP_SIZE = { min: 13, large: 18 };
 
 /**
  * Lets the user type and draw on a board, on exactly the flaps they want.
@@ -1559,9 +1590,12 @@ class BoardEditor {
 
     // Receives what is typed, as only a text field brings up the keyboard
     this.field = h('textarea', {
-      class: 'vb-typing', rows: 1, tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'enter',
+      class: 'vb-typing', rows: 1, tabindex: -1, 'aria-label': t('editor.canvas'), autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'enter',
     });
-    view.element.after(this.field);
+    this.scroller = h('div', { class: 'vb-scroller' });
+    view.element.replaceWith(this.scroller);
+    this.scroller.append(view.element, this.field);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fit()).observe(this.scroller);
     this.toolbar = this.createToolbar();
     this.listen();
   }
@@ -1650,12 +1684,26 @@ class BoardEditor {
     this.isOpen = false;
     this.view.element.classList.remove('is-editable');
     this.field.blur();
+    this.fit();
     this.drawCursor();
+  }
+
+  /** Makes a large board wider than the screen while the user writes on it. */
+  fit() {
+    const { element, board } = this.view;
+    const { clientWidth } = this.scroller;
+    if (!board || !clientWidth) return;
+    const isWide = this.isOpen && clientWidth / board.cols < FLAP_SIZE.min;
+    element.style.width = isWide ? `${board.cols * FLAP_SIZE.large}px` : '';
+    this.view.resize();
+    // Without this, a finger on such a board couldn't scroll
+    element.classList.toggle('is-large', isWide || element.clientHeight > window.screen.height / 2);
   }
 
   setGrid(grid) {
     this.view.setBoard(this.getLook({ rows: grid.length, cols: grid[0].length }));
     this.view.setGrid(grid, { animate: false });
+    this.fit();
     this.moveTo(Math.min(this.row, grid.length - 1), Math.min(this.col, grid[0].length - 1));
     this.onChange();
   }
@@ -1710,6 +1758,7 @@ class BoardEditor {
       button.classList.toggle('is-selected', isSelected);
       button.setAttribute('aria-pressed', String(isSelected));
     });
+    this.view.element.classList.toggle('is-painting', !this.hasCursor);
     this.emoji.hidden = tool !== 'emoji';
     if (tool === 'emoji') this.fillEmoji();
     this.drawCursor();
@@ -1749,9 +1798,12 @@ class BoardEditor {
     if (!this.isOpen || !this.hasCursor || !flap) return;
     flap.classList.add('is-cursor');
     // The page scrolls to the field, so it has to be where the user types
-    const { element } = this.view;
-    this.field.style.left = `${element.offsetLeft + flap.offsetLeft}px`;
-    this.field.style.top = `${element.offsetTop + flap.offsetTop}px`;
+    const { offsetLeft: left, offsetTop: top, offsetWidth: width } = flap;
+    this.field.style.left = `${left}px`;
+    this.field.style.top = `${top}px`;
+    const { scroller } = this;
+    if (left < scroller.scrollLeft) scroller.scrollLeft = left;
+    else scroller.scrollLeft = Math.max(scroller.scrollLeft, left + width - scroller.clientWidth);
   }
 
   resetTyping() {
@@ -1773,21 +1825,23 @@ class BoardEditor {
     if (document.activeElement === this.field) this.field.setSelectionRange(length, length);
   }
 
-  /**
-   * Phones change words while the user is typing, so look at what became of the
-   * text instead of at the keys.
-   */
   onInput() {
     const { value } = this.field;
     if (this.tool !== 'text') {
       this.resetTyping();
       return;
     }
+    // The text around a picture counts too
+    this.follow(value);
     const picture = VB.findPicture(value);
-    if (picture) {
-      this.insertPicture(picture);
-      return;
-    }
+    if (picture) this.insertPicture(picture);
+  }
+
+  /**
+   * Phones change words while the user is typing, so look at what became of the
+   * text instead of at the keys.
+   */
+  follow(value) {
     const isDeleted = !value.includes(FILLER) && this.typed.length === 0 && value === '';
     const codes = VB.encodeText(value.replaceAll(FILLER, ''), { heart: this.view.board.heart })
       .filter((code) => code !== VB.SPRING);
@@ -1914,7 +1968,10 @@ class BoardEditor {
     });
     // Would take the focus away from the field, and with it the keyboard
     element.addEventListener('mousedown', (event) => this.isOpen && event.preventDefault());
-    element.addEventListener('focus', () => this.isOpen && this.tool === 'text' && this.focus());
+    element.addEventListener('focus', (event) => {
+      // Someone who tabs back from the field wants to leave the board
+      if (this.isOpen && this.tool === 'text' && event.relatedTarget !== this.field) this.focus();
+    });
     this.field.addEventListener('focus', () => this.placeCaret());
     this.field.addEventListener('keydown', (event) => this.onKey(event));
     this.field.addEventListener('input', () => this.onInput());
@@ -1949,6 +2006,8 @@ const state = {
   context: null,
   /** Boards on the network, or `null` while searching. */
   boards: null,
+  /** Shows the outcome of the search that is going on. */
+  onFound: null,
   /** Position of the Note that is being connected. */
   tile: { row: 0, col: 0 },
   host: '',
@@ -1966,18 +2025,18 @@ const isDone = (row, col) => state.context.tiles.some((tile) => tile.row === row
 const isLocalComplete = () => state.context.tiles.length > 0
   && state.context.tiles.length === state.context.tilesX * state.context.tilesY;
 
-/** Errors that need other words here than on a device. */
+/** Errors that need other words here than on a device, by what was asked. */
 const ERROR_TEXTS = {
-  invalid_key: 'pair.local.invalid_key',
-  invalid_token: 'pair.cloud.invalid_token',
-  wrong_size: 'pair.arrange.invalid',
+  connect_local: { invalid_key: 'pair.local.invalid_key' },
+  connect_cloud: { invalid_token: 'pair.cloud.invalid_token' },
+  set_layout: { wrong_size: 'pair.arrange.invalid' },
 };
 
 /** Ask the driver something. Fails with a text for the user. */
 async function ask(event, data) {
   const answer = await Homey.emit(event, data);
   if (answer?.ok) return answer.result;
-  const text = ERROR_TEXTS[answer?.code];
+  const text = ERROR_TEXTS[event]?.[answer?.code];
   const error = new Error((text && t(text, { max: state.context?.maxTiles })) || answer?.message || t('pair.unknown_error'));
   error.newKey = answer?.newKey;
   throw error;
@@ -2167,15 +2226,17 @@ function selectNextTile() {
   return false;
 }
 
+/** Only one search at a time, for the page the user sees when it ends. */
 async function search(update) {
+  const isSearching = state.onFound !== null;
   state.boards = null;
+  state.onFound = update;
   update();
-  try {
-    state.boards = await ask('discover');
-  } catch {
-    state.boards = [];
-  }
-  update();
+  if (isSearching) return;
+  const boards = await ask('discover').catch(() => []);
+  const { onFound } = state;
+  Object.assign(state, { boards, onFound: null });
+  onFound();
 }
 
 function showLocal({ keepTile = false } = {}) {
@@ -2471,8 +2532,10 @@ function showWriting() {
 
 /** Go on where the user was when the view closed. */
 function showResumed() {
+  const { hasCloud, isLayoutKnown, tiles } = state.context;
+  if (hasCloud && tiles.length === 0 && !isLayoutKnown && isArray()) showArrangement(showFinish, showCloud);
   // The first Notes of an array can be connected without the others
-  if (state.context.hasCloud || isLocalComplete()) back();
+  else if (hasCloud || isLocalComplete()) back();
   else showLocal();
   root.querySelector('header').after(h('div', { class: 'vb-note' }, [
     h('p', {}, t('pair.resumed')),

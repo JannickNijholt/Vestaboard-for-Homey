@@ -1,4 +1,6 @@
+.vb-scroller { position: relative; overflow-x: auto; overflow-y: hidden; }
 .vb-board.is-editable { cursor: crosshair; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vb-board.is-editable.is-large:not(.is-painting) { touch-action: manipulation; }
 .vb-flap.is-cursor { z-index: 1; outline: 2px solid #2083d5; outline-offset: 1px; animation: vb-cursor 1.2s steps(1) infinite; }
 @keyframes vb-cursor { 60% { outline-color: rgba(32, 131, 213, 0.35); } }
 
@@ -11,6 +13,13 @@
 .vb-palette { display: flex; flex: 1; gap: 4px; margin: 0 2px; min-width: 0; }
 .vb-palette button { flex: 1; min-width: 0; border-radius: 6px; }
 .vb-tools .is-selected { outline: 3px solid #2083d5; outline-offset: 1px; }
+
+/* Enough room for a finger on every color */
+@media (max-width: 400px) {
+  .vb-tools { flex-wrap: wrap; }
+  .vb-tools .vb-tool { flex: 1; }
+  .vb-palette { order: 1; flex: 1 0 100%; margin: 0; }
+}
 
 .vb-tools, .vb-emoji { user-select: none; -webkit-user-select: none; }
 .vb-emoji { margin-top: 10px; }

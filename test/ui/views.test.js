@@ -200,6 +200,40 @@ describe('views', () => {
       await page.close();
     });
 
+    it('asks for the arrangement again when the screen closed before that', async () => {
+      cloud.addBoard('empty', { rows: 6, cols: 30, grid: null });
+      const session = await homey.pair('note-array');
+      await session.emit('connect_cloud', { token: 'empty' });
+      const { page } = await host.openPairing('note-array', await homey.pair('note-array'));
+      await page.getByText('You continue where you left off').waitFor();
+      await page.getByText('Another arrangement').click();
+      await page.fill('#vb-across', '2');
+      await page.fill('#vb-down', '2');
+      await submit(page);
+      await page.getByText('Almost there').waitFor();
+      await page.close();
+    });
+
+    it('searches once at a time', async () => {
+      let searches = 0;
+      let finish;
+      homey.app.discovery.discover = () => {
+        searches += 1;
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      };
+      const { page } = await host.openPairing('note-array', await homey.pair('note-array'));
+      await page.getByText('Local network').click();
+      await submit(page);
+      await waitFor(() => searches === 1);
+      for (const index of [1, 0, 1]) await page.locator('.vb-tile').nth(index).click();
+      finish([{ host: '192.0.2.7', name: null, enabled: true, mac: null }]);
+      await page.getByText('192.0.2.7').waitFor();
+      assert.equal(searches, 1);
+      await page.close();
+    });
+
     it('repairs a board', async () => {
       const board = await createBoard();
       cloud.addBoard('token');
@@ -253,6 +287,67 @@ describe('views', () => {
       await page.getByRole('button', { name: 'Change the connections' }).click();
       await page.getByRole('button', { name: 'Write a message' }).click();
       await canvas.waitFor();
+      await page.close();
+    });
+
+    it('explains what is wrong with a message, not with the connection', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      const { page } = await host.openPairing('flagship', await homey.repair(device));
+      board.key = 'another';
+      await page.locator('.vb-canvas .vb-board').waitFor();
+      await submit(page);
+      await page.getByText(homey.locale.errors.invalid_key).waitFor();
+      await page.close();
+    });
+
+    it('scrolls a large Note Array on a phone', async () => {
+      const boards = await Promise.all([0, 1, 2, 3].map(() => createBoard({ rows: 3, cols: 15 })));
+      const device = await homey.addDevice('note-array', {
+        name: 'Wide',
+        data: { id: 'wide' },
+        store: {
+          tilesX: 4,
+          tilesY: 1,
+          tiles: boards.map(({ host: address, key }, col) => ({
+            row: 0, col, host: address, key, mac: null,
+          })),
+        },
+      });
+      await device.engine.sync();
+      const { page } = await host.openPairing('note-array', await homey.repair(device), { width: 375 });
+      const canvas = page.locator('.vb-canvas .vb-board');
+      await canvas.waitFor();
+      const measure = () => canvas.evaluate((element) => {
+        const cursor = element.querySelector('.is-cursor')?.getBoundingClientRect();
+        const { left, right } = element.parentElement.getBoundingClientRect();
+        return {
+          flap: element.querySelector('.vb-flap').offsetWidth,
+          touch: getComputedStyle(element).touchAction,
+          isCursorVisible: Boolean(cursor && cursor.left >= left - 1 && cursor.right <= right + 1),
+          pageWidth: document.documentElement.scrollWidth,
+        };
+      });
+      const { flap, ...rest } = await measure();
+      assert.ok(flap >= 12, `${flap} pixels is too small to tap`);
+      assert.deepEqual(rest, { touch: 'manipulation', isCursorVisible: true, pageWidth: 375 });
+      await tap(page, canvas, 1, 0);
+      await page.keyboard.type('a'.repeat(40));
+      assert.equal((await measure()).isCursorVisible, true, 'the board follows the text');
+      await page.locator('[data-tool="63"]').click();
+      assert.equal((await measure()).touch, 'none', 'a finger draws');
+      await page.close();
+    });
+
+    it('lets go of the keyboard focus', async () => {
+      const device = await addFlagship(await createBoard());
+      const { page } = await host.openPairing('flagship', await homey.repair(device));
+      await tap(page, page.locator('.vb-canvas .vb-board'), 0, 0);
+      const isInCanvas = () => page.evaluate(() => Boolean(document.activeElement.closest('.vb-canvas')));
+      assert.equal(await isInCanvas(), true);
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await isInCanvas(), false);
       await page.close();
     });
 
@@ -426,6 +521,24 @@ describe('views', () => {
       await page.close();
     });
 
+    it('keeps the text around an emoji', async () => {
+      const board = await createBoard();
+      const { page } = await write(board, 0, 0);
+      await change(page, [/$/, 'Hoera 🎁']);
+      assert.equal((await line(page, 0)).trimEnd(), 'HOERA');
+      assert.equal(await page.locator('.vb-flap.is-chip').count(), 15);
+      await page.click('#undo');
+      await page.click('#undo');
+
+      // Some phones offer an emoji in the place of a word
+      await tap(page, page.locator('#board'), 0, 0);
+      await page.keyboard.type('gift');
+      await change(page, ['gift', '🎁']);
+      assert.equal((await line(page, 0)).trimEnd(), '');
+      assert.equal(await page.locator('.vb-flap.is-chip').count(), 15);
+      await page.close();
+    });
+
     it('goes from a text to the emoji', async () => {
       const board = await createBoard();
       const device = await addFlagship(board);
@@ -451,6 +564,17 @@ describe('views', () => {
       const settings = await host.openSettings();
       assert.equal(await settings.page.evaluate(() => getComputedStyle(document.documentElement).touchAction), 'manipulation');
       await settings.page.close();
+    });
+
+    it('has room for a finger on every color', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      const { page, state } = await host.openWidget('board', { deviceIds: [device.getId()], width: 320 });
+      await waitFor(() => state.isReady);
+      await tap(page, page.locator('#board'), 0, 0);
+      const widths = await page.locator('.vb-tools button').evaluateAll((all) => all.map(({ offsetWidth }) => offsetWidth));
+      assert.ok(Math.min(...widths) >= 24, `${widths}`);
+      await page.close();
     });
 
     it('stays on the board', async () => {
@@ -492,6 +616,20 @@ describe('views', () => {
       await page.close();
     });
 
+    it('keeps a message that is not going to be shown', async () => {
+      const board = await createBoard();
+      const { device, page } = await write(board, 0, 0);
+      device.showGrid = async () => 'skipped';
+      await page.keyboard.type('hi');
+      await page.click('#send-board');
+      await page.getByText('Choose Lasting to show it afterwards').waitFor();
+      assert.equal((await line(page, 0)).trimEnd(), 'HI');
+      delete device.showGrid;
+      await page.click('#send-board');
+      await waitFor(() => board.grid[0][0] === 8);
+      await page.close();
+    });
+
     it('keeps the message when sending fails', async () => {
       const board = await createBoard();
       const { page } = await write(board, 0, 0);
@@ -516,6 +654,20 @@ describe('views', () => {
       assert.ok(state.height > 200);
       await device.showText('hello');
       await waitFor(async () => await read(page) === 'HELLO');
+      await page.close();
+    });
+
+    it('fits wide letters on their flaps', async () => {
+      const board = await createBoard();
+      board.grid[0].splice(0, 4, 23, 13, 9, CHIP.red);
+      const device = await addFlagship(board);
+      const { page, state } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await waitFor(() => state.isReady);
+      const letters = await page.locator('.vb-flap span').evaluateAll((all) => all.map((letter) => {
+        const { width } = letter.getBoundingClientRect();
+        return [letter.textContent, width <= letter.parentElement.offsetWidth + 1];
+      }));
+      assert.deepEqual(letters.slice(0, 2), [['W', true], ['M', true]]);
       await page.close();
     });
 
@@ -642,7 +794,7 @@ describe('views', () => {
       assert.equal(await page.inputValue('#name'), 'Blue 2');
       await page.fill('#name', 'blue');
       await page.click('#save');
-      await page.getByText('There already is a design blue of this size').waitFor();
+      await page.getByText('There is already a design blue of this size').waitFor();
       await page.fill('#name', 'Blue 2');
       await page.click('#save');
       await page.getByRole('heading', { name: 'Blue 2' }).waitFor();

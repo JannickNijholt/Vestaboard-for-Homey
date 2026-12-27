@@ -26,5 +26,9 @@
   "1.2.1": {
     "en": "Tapping quickly no longer zooms in while you write on the board.",
     "nl": "Snel achter elkaar tikken zoomt niet meer in terwijl je op het bord schrijft."
+  },
+  "1.2.2": {
+    "en": "Keeps your drawing when it can't be shown during quiet hours. Large Note Arrays are easier to write on with a phone. Finds a board sooner after the router restarts, and searches less when a board is off.",
+    "nl": "Bewaart je tekening als die tijdens stille uren niet getoond kan worden. Op grote Note Arrays schrijf je makkelijker met een telefoon. Vindt een bord sneller terug na een herstart van de router, en zoekt minder als een bord uit staat."
   }
 }

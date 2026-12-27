@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { CHIP } = require('../lib/characters');
 const { createGrid } = require('../lib/grid');
 const { BoardDiscovery } = require('../lib/discovery');
+const { ErrorCode, VestaboardError } = require('../lib/errors');
 const { request } = require('../lib/http');
 const { FakeHomey } = require('./helpers/fake-homey');
 const { MockCloud, MockLocalBoard } = require('./helpers/mock-boards');
@@ -276,7 +277,7 @@ describe('app', () => {
         c: { id: 'unknown', address: '192.0.2.1' },
       };
       const again = await homey.addDevice('flagship', fields);
-      assert.equal(again.getSetting('address'), board.host);
+      await until(() => again.getSetting('address') === board.host);
       await again.engine.sync();
       assert.equal(again.getAvailable(), true);
       await again.storeTiles([{ ...again.connections.tiles[0], mac: null }]);
@@ -324,6 +325,55 @@ describe('app', () => {
       await assert.rejects(device.engine.sync());
       await until(() => device.connections.tiles[0].host === board.host);
       await until(() => device.getAvailable());
+    });
+
+    it('keeps an address that works when Homey reports another one', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      await device.storeTiles([{ ...device.connections.tiles[0], mac: '4c:93:a6:00:00:01' }]);
+      homey.app.discovery = new BoardDiscovery({ getMacResults: () => [] });
+      await device.onAddressFound('4c:93:a6:00:00:01', '192.0.2.1');
+      assert.equal(device.connections.tiles[0].host, board.host);
+    });
+
+    it('searches less often for a board that stays away', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      await device.engine.sync();
+      const MINUTE = 60 * 1000;
+      const ages = [];
+      homey.app.discovery.relocate = async (tile, taken, { maxScanAge }) => {
+        ages.push(maxScanAge / MINUTE);
+        return null;
+      };
+      const { now } = Date;
+      const start = now();
+      try {
+        for (const minutes of [0, 1, 5, 60, 6 * 60, 7 * 24 * 60]) {
+          Date.now = () => start + minutes * MINUTE;
+          await device.relocate(() => true);
+        }
+      } finally {
+        Date.now = now;
+      }
+      assert.deepEqual(ages, [4, 4, 30, 180, 720]);
+      await homey.press(device, 'button.refresh');
+      await device.relocate(() => true);
+      assert.equal(ages.at(-1), 4, 'soon again when the user asks for it');
+    });
+
+    it('does not search for a board when only the internet is gone', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      cloud.addBoard('token');
+      const session = await homey.repair(device);
+      await ask(session, 'connect_cloud', { token: 'token' });
+      await ask(session, 'finish', { connection: 'cloud' });
+      await homey.changeSettings(device, { fallback: false });
+      assert.equal(device.transport.kind, 'cloud');
+      homey.app.discovery.relocate = async () => assert.fail('The board is still where it was');
+      for (let i = 0; i < 3; i++) device.onFailure(new VestaboardError(ErrorCode.UNREACHABLE, 'No internet'));
+      assert.equal(device.missingSince, null);
     });
 
     it('is repaired at another address without entering the key again', async () => {

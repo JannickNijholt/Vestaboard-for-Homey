@@ -116,7 +116,8 @@ async function run(action) {
   render();
   try {
     const { outcome } = await action();
-    stopWriting();
+    // What wasn't shown stays, so the user can send it in another way
+    if (outcome !== 'skipped') stopWriting();
     if (outcome && outcome !== 'shown') tell({ notice: t(`outcome.${outcome}`) });
   } catch (error) {
     showError(error);

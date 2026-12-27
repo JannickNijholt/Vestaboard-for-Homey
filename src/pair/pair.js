@@ -12,6 +12,8 @@ const state = {
   context: null,
   /** Boards on the network, or `null` while searching. */
   boards: null,
+  /** Shows the outcome of the search that is going on. */
+  onFound: null,
   /** Position of the Note that is being connected. */
   tile: { row: 0, col: 0 },
   host: '',
@@ -29,18 +31,18 @@ const isDone = (row, col) => state.context.tiles.some((tile) => tile.row === row
 const isLocalComplete = () => state.context.tiles.length > 0
   && state.context.tiles.length === state.context.tilesX * state.context.tilesY;
 
-/** Errors that need other words here than on a device. */
+/** Errors that need other words here than on a device, by what was asked. */
 const ERROR_TEXTS = {
-  invalid_key: 'pair.local.invalid_key',
-  invalid_token: 'pair.cloud.invalid_token',
-  wrong_size: 'pair.arrange.invalid',
+  connect_local: { invalid_key: 'pair.local.invalid_key' },
+  connect_cloud: { invalid_token: 'pair.cloud.invalid_token' },
+  set_layout: { wrong_size: 'pair.arrange.invalid' },
 };
 
 /** Ask the driver something. Fails with a text for the user. */
 async function ask(event, data) {
   const answer = await Homey.emit(event, data);
   if (answer?.ok) return answer.result;
-  const text = ERROR_TEXTS[answer?.code];
+  const text = ERROR_TEXTS[event]?.[answer?.code];
   const error = new Error((text && t(text, { max: state.context?.maxTiles })) || answer?.message || t('pair.unknown_error'));
   error.newKey = answer?.newKey;
   throw error;
@@ -230,15 +232,17 @@ function selectNextTile() {
   return false;
 }
 
+/** Only one search at a time, for the page the user sees when it ends. */
 async function search(update) {
+  const isSearching = state.onFound !== null;
   state.boards = null;
+  state.onFound = update;
   update();
-  try {
-    state.boards = await ask('discover');
-  } catch {
-    state.boards = [];
-  }
-  update();
+  if (isSearching) return;
+  const boards = await ask('discover').catch(() => []);
+  const { onFound } = state;
+  Object.assign(state, { boards, onFound: null });
+  onFound();
 }
 
 function showLocal({ keepTile = false } = {}) {
@@ -534,8 +538,10 @@ function showWriting() {
 
 /** Go on where the user was when the view closed. */
 function showResumed() {
+  const { hasCloud, isLayoutKnown, tiles } = state.context;
+  if (hasCloud && tiles.length === 0 && !isLayoutKnown && isArray()) showArrangement(showFinish, showCloud);
   // The first Notes of an array can be connected without the others
-  if (state.context.hasCloud || isLocalComplete()) back();
+  else if (hasCloud || isLocalComplete()) back();
   else showLocal();
   root.querySelector('header').after(h('div', { class: 'vb-note' }, [
     h('p', {}, t('pair.resumed')),

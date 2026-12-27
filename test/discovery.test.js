@@ -121,7 +121,7 @@ test('tries every address in the network', async () => {
   assert.deepEqual((await findHosts('127.0.0.1:80', port)).sort(), hosts.sort());
   assert.deepEqual(await findHosts('127.0.0.9', port), ['127.0.0.200']);
   assert.deepEqual(await findHosts(null, port), []);
-  assert.deepEqual([getNetwork('10.50.3.72:80'), getNetwork('fe80::1'), getNetwork(undefined)], ['10.50.3', null, null]);
+  assert.deepEqual([getNetwork('192.168.1.72:80'), getNetwork('fe80::1'), getNetwork(undefined)], ['192.168.1', null, null]);
 });
 
 test('finds boards that Homey and mDNS miss, those in its own network first', async () => {
@@ -151,6 +151,51 @@ test('finds boards that Homey and mDNS miss, those in its own network first', as
   const getKeys = (board) => board.requests.map(({ headers }) => headers['x-vestaboard-local-api-key']).filter(Boolean);
   assert.deepEqual(getKeys(near), ['none']);
   assert.deepEqual(getKeys(printer), []);
+});
+
+test('scans once for everyone who asks, and again when the answer is old', async () => {
+  let scans = 0;
+  let finish = () => {};
+  const discovery = new BoardDiscovery({
+    getMacResults: () => [],
+    resolve: async () => new Map(),
+    scan: () => {
+      scans += 1;
+      return new Promise((resolve) => {
+        finish = () => resolve([]);
+      });
+    },
+  });
+  const tile = { host: '192.0.2.1', key: 'mine' };
+  const searches = [discovery.discover(), discovery.discover(), discovery.relocate(tile)];
+  await new Promise(setImmediate);
+  finish();
+  assert.deepEqual(await Promise.all(searches), [[], [], null]);
+  assert.equal(scans, 1);
+
+  assert.equal(await discovery.relocate(tile, [], { maxScanAge: 60000 }), null);
+  assert.equal(scans, 1);
+  discovery.scannedAt -= 60000;
+  const again = discovery.relocate(tile, [], { maxScanAge: 60000 });
+  await new Promise(setImmediate);
+  finish();
+  await again;
+  assert.equal(scans, 2);
+});
+
+test('scans again after a scan that failed', async () => {
+  let scans = 0;
+  const discovery = new BoardDiscovery({
+    getMacResults: () => [],
+    resolve: async () => new Map(),
+    scan: async () => {
+      scans += 1;
+      if (scans === 1) throw new Error('No network');
+      return [];
+    },
+  });
+  await assert.rejects(discovery.discover());
+  assert.deepEqual(await discovery.discover(), []);
 });
 
 test('still finds boards when the address of Homey is unknown', async () => {

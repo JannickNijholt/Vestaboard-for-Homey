@@ -6,6 +6,8 @@ const MAX_UNDO = 50;
 const DURATIONS = [0, 1, 5, 15, 60, 240];
 /** Always in the text field, so the keyboard of a phone has something to delete. */
 const FILLER = '\u200b';
+/** Flaps in pixels: the board scrolls when they get too small to tap. */
+const FLAP_SIZE = { min: 13, large: 18 };
 
 /**
  * Lets the user type and draw on a board, on exactly the flaps they want.
@@ -35,9 +37,12 @@ class BoardEditor {
 
     // Receives what is typed, as only a text field brings up the keyboard
     this.field = h('textarea', {
-      class: 'vb-typing', rows: 1, tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'enter',
+      class: 'vb-typing', rows: 1, tabindex: -1, 'aria-label': t('editor.canvas'), autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'enter',
     });
-    view.element.after(this.field);
+    this.scroller = h('div', { class: 'vb-scroller' });
+    view.element.replaceWith(this.scroller);
+    this.scroller.append(view.element, this.field);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.fit()).observe(this.scroller);
     this.toolbar = this.createToolbar();
     this.listen();
   }
@@ -126,12 +131,26 @@ class BoardEditor {
     this.isOpen = false;
     this.view.element.classList.remove('is-editable');
     this.field.blur();
+    this.fit();
     this.drawCursor();
+  }
+
+  /** Makes a large board wider than the screen while the user writes on it. */
+  fit() {
+    const { element, board } = this.view;
+    const { clientWidth } = this.scroller;
+    if (!board || !clientWidth) return;
+    const isWide = this.isOpen && clientWidth / board.cols < FLAP_SIZE.min;
+    element.style.width = isWide ? `${board.cols * FLAP_SIZE.large}px` : '';
+    this.view.resize();
+    // Without this, a finger on such a board couldn't scroll
+    element.classList.toggle('is-large', isWide || element.clientHeight > window.screen.height / 2);
   }
 
   setGrid(grid) {
     this.view.setBoard(this.getLook({ rows: grid.length, cols: grid[0].length }));
     this.view.setGrid(grid, { animate: false });
+    this.fit();
     this.moveTo(Math.min(this.row, grid.length - 1), Math.min(this.col, grid[0].length - 1));
     this.onChange();
   }
@@ -186,6 +205,7 @@ class BoardEditor {
       button.classList.toggle('is-selected', isSelected);
       button.setAttribute('aria-pressed', String(isSelected));
     });
+    this.view.element.classList.toggle('is-painting', !this.hasCursor);
     this.emoji.hidden = tool !== 'emoji';
     if (tool === 'emoji') this.fillEmoji();
     this.drawCursor();
@@ -225,9 +245,12 @@ class BoardEditor {
     if (!this.isOpen || !this.hasCursor || !flap) return;
     flap.classList.add('is-cursor');
     // The page scrolls to the field, so it has to be where the user types
-    const { element } = this.view;
-    this.field.style.left = `${element.offsetLeft + flap.offsetLeft}px`;
-    this.field.style.top = `${element.offsetTop + flap.offsetTop}px`;
+    const { offsetLeft: left, offsetTop: top, offsetWidth: width } = flap;
+    this.field.style.left = `${left}px`;
+    this.field.style.top = `${top}px`;
+    const { scroller } = this;
+    if (left < scroller.scrollLeft) scroller.scrollLeft = left;
+    else scroller.scrollLeft = Math.max(scroller.scrollLeft, left + width - scroller.clientWidth);
   }
 
   resetTyping() {
@@ -249,21 +272,23 @@ class BoardEditor {
     if (document.activeElement === this.field) this.field.setSelectionRange(length, length);
   }
 
-  /**
-   * Phones change words while the user is typing, so look at what became of the
-   * text instead of at the keys.
-   */
   onInput() {
     const { value } = this.field;
     if (this.tool !== 'text') {
       this.resetTyping();
       return;
     }
+    // The text around a picture counts too
+    this.follow(value);
     const picture = VB.findPicture(value);
-    if (picture) {
-      this.insertPicture(picture);
-      return;
-    }
+    if (picture) this.insertPicture(picture);
+  }
+
+  /**
+   * Phones change words while the user is typing, so look at what became of the
+   * text instead of at the keys.
+   */
+  follow(value) {
     const isDeleted = !value.includes(FILLER) && this.typed.length === 0 && value === '';
     const codes = VB.encodeText(value.replaceAll(FILLER, ''), { heart: this.view.board.heart })
       .filter((code) => code !== VB.SPRING);
@@ -390,7 +415,10 @@ class BoardEditor {
     });
     // Would take the focus away from the field, and with it the keyboard
     element.addEventListener('mousedown', (event) => this.isOpen && event.preventDefault());
-    element.addEventListener('focus', () => this.isOpen && this.tool === 'text' && this.focus());
+    element.addEventListener('focus', (event) => {
+      // Someone who tabs back from the field wants to leave the board
+      if (this.isOpen && this.tool === 'text' && event.relatedTarget !== this.field) this.focus();
+    });
     this.field.addEventListener('focus', () => this.placeCaret());
     this.field.addEventListener('keydown', (event) => this.onKey(event));
     this.field.addEventListener('input', () => this.onInput());

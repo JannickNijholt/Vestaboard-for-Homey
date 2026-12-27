@@ -1,6 +1,6 @@
 {
   "id": "com.jannicknijholt.vestaboard",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "compatibility": ">=12.3.0",
   "sdk": 3,
   "platforms": [
@@ -49,10 +49,10 @@
     "name": "Jannick Nijholt"
   },
   "bugs": {
-    "url": "https://github.com/JannickNijholt/Vestabord-for-Homey/issues"
+    "url": "https://github.com/JannickNijholt/Vestaboard-for-Homey/issues"
   },
-  "source": "https://github.com/JannickNijholt/Vestabord-for-Homey",
-  "support": "https://github.com/JannickNijholt/Vestabord-for-Homey/issues",
+  "source": "https://github.com/JannickNijholt/Vestaboard-for-Homey",
+  "support": "https://github.com/JannickNijholt/Vestaboard-for-Homey/issues",
   "api": {
     "getBoards": {
       "method": "GET",

@@ -1,3 +1,6 @@
+/** In the units of `SIZES`. */
+const FONT_SIZE = 33;
+
 /**
  * Draws a board that turns its flaps like a real one.
  *
@@ -15,6 +18,7 @@ class BoardView {
     this.shown = null;
     this.board = null;
     this.animation = 0;
+    this.pen = document.createElement('canvas').getContext('2d');
     const resize = () => this.resize();
     if (typeof ResizeObserver === 'undefined') window.addEventListener('resize', resize);
     else new ResizeObserver(resize).observe(element);
@@ -53,6 +57,7 @@ class BoardView {
       this.element.append(flap);
       return flap;
     }));
+    this.font = getComputedStyle(this.flaps[0][0]).fontFamily || 'sans-serif';
     this.width = 0;
     this.resize();
   }
@@ -83,7 +88,7 @@ class BoardView {
     this.flaps.forEach((line, row) => line.forEach((flap, col) => {
       const { left, top } = this.place(row, col);
       Object.assign(flap.style, {
-        left: px(left), top: px(top), width: px(flapWidth), height: px(flapHeight), fontSize: px(33),
+        left: px(left), top: px(top), width: px(flapWidth), height: px(flapHeight), fontSize: px(FONT_SIZE),
       });
     }));
   }
@@ -96,7 +101,23 @@ class BoardView {
     flap.classList.toggle('is-chip', isChip);
     flap.classList.toggle('is-heart', isHeart);
     flap.style.background = isChip ? VB.CHIP_COLORS[chip] : '';
-    flap.textContent = isChip || code === VB.BLANK ? '' : isHeart ? '♥' : VB.decodeCode(code);
+    const text = isChip || code === VB.BLANK ? '' : isHeart ? '♥' : VB.decodeCode(code);
+    const scale = this.squeeze(text);
+    if (scale === 1) {
+      flap.textContent = text;
+      return;
+    }
+    const letter = document.createElement('span');
+    letter.textContent = text;
+    letter.style.transform = `${isHeart ? 'scale' : 'scaleX'}(${scale.toFixed(2)})`;
+    flap.replaceChildren(letter);
+  }
+
+  /** A wide letter such as the W is narrower on a board, so it fits on its flap. */
+  squeeze(text) {
+    if (!text.trim()) return 1;
+    this.pen.font = `500 ${FONT_SIZE}px ${this.font}`;
+    return Math.min(1, (VB.SIZES.flapWidth - 1) / this.pen.measureText(text).width);
   }
 
   stop() {

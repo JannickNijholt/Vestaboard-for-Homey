@@ -176,7 +176,7 @@
     "queued": "Dit volgt over een paar seconden.",
     "held": "Dit volgt na de stille uren.",
     "after_temporary": "Dit volgt na het tijdelijke bericht.",
-    "skipped": "Dit verschijnt niet tijdens de stille uren."
+    "skipped": "Niet getoond vanwege de stille uren. Kies Blijvend om het daarna te tonen."
   },
   "widget": {
     "no_board": "Kies een bord in de instellingen van deze widget.",

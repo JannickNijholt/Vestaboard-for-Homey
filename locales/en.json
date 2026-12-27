@@ -31,7 +31,7 @@
     "design_not_found": "This design no longer exists.",
     "design_wrong_size": "The design __name__ is too large for this board: __actual__ instead of __expected__ characters.",
     "name_required": "Enter a name for the design.",
-    "name_taken": "There already is a design __name__ of this size. Choose another name.",
+    "name_taken": "There is already a design __name__ of this size. Choose another name.",
     "too_many_designs": "You can keep up to __max__ designs. Delete one first.",
     "invalid_address": "This isn't a valid address. Enter an IP address, such as 192.168.1.20.",
     "invalid_time": "Enter the quiet hours as times, such as 22:00.",
@@ -176,7 +176,7 @@
     "queued": "This follows in a few seconds.",
     "held": "This follows after the quiet hours.",
     "after_temporary": "This follows after the temporary message.",
-    "skipped": "This doesn't appear during the quiet hours."
+    "skipped": "Not shown, because of the quiet hours. Choose Lasting to show it afterwards."
   },
   "widget": {
     "no_board": "Choose a board in the settings of this widget.",
