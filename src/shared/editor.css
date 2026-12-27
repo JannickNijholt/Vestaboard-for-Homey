@@ -1,0 +1,17 @@
+.vb-board.is-editable { cursor: crosshair; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vb-flap.is-cursor { z-index: 1; outline: 2px solid #2083d5; outline-offset: 1px; animation: vb-cursor 1.2s steps(1) infinite; }
+@keyframes vb-cursor { 60% { outline-color: rgba(32, 131, 213, 0.35); } }
+
+/* Brings up the keyboard on phones, without being seen */
+.vb-typing { position: absolute; box-sizing: border-box; width: 2px !important; height: 20px !important; margin: 0; padding: 0 !important; border: 0 !important; opacity: 0; overflow: hidden; resize: none; font-size: 16px; pointer-events: none; }
+
+.vb-tools { display: flex; align-items: stretch; gap: 8px; margin: 14px 0 0; }
+.vb-tools button { box-sizing: border-box; height: 40px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); background: none; color: inherit; font: inherit; cursor: pointer; }
+.vb-tools .vb-tool { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; border-radius: 8px; font-weight: 600; }
+.vb-palette { display: flex; flex: 1; gap: 6px; min-width: 0; }
+.vb-palette button { flex: 1; min-width: 0; border-radius: 6px; }
+.vb-tools .is-selected { outline: 3px solid #2083d5; outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-flap.is-cursor { animation: none; }
+}

@@ -66,5 +66,10 @@ button.vb-card:disabled { opacity: 0.5; cursor: default; }
 .vb-tile.is-done { border-style: solid; background: rgba(31, 154, 68, 0.18); }
 .vb-tile.is-selected { border: 2px solid #2083d5; }
 
+.vb-canvas { position: relative; }
+#vb-pair .vb-tools + .vb-hint { margin: 10px 0 12px; }
+#vb-pair .vb-edits { margin: 0 0 16px; }
+#vb-pair .vb-result { margin: 12px 0 4px; }
+#vb-pair .vb-result:empty { display: none; }
 .vb-preview { margin-bottom: 18px; }
 .vb-busy { padding: 10px 0; opacity: 0.7; }

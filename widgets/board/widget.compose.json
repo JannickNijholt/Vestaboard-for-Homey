@@ -32,6 +32,10 @@
       "method": "POST",
       "path": "/boards/:id/text"
     },
+    "showGrid": {
+      "method": "POST",
+      "path": "/boards/:id/grid"
+    },
     "showDesign": {
       "method": "POST",
       "path": "/boards/:id/design"

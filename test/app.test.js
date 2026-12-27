@@ -339,6 +339,23 @@ describe('app', () => {
       assert.equal(board.grid.flat().filter(Boolean).length, 4);
     });
 
+    it('can be written on where it is repaired', async () => {
+      const board = await createLocalBoard();
+      const device = await pairLocal('flagship', board);
+      const message = createGrid(6, 22);
+      message[4][7] = 8;
+      const session = await homey.repair(device);
+      assert.deepEqual((await ask(session, 'context')).board.grid, board.grid);
+      assert.deepEqual(await ask(session, 'show_grid', { grid: message }), { outcome: 'shown' });
+      assert.deepEqual(board.grid, message);
+      assert.equal(device.engine.isTemporary, false);
+      const wrong = await session.emit('show_grid', { grid: [[1]] });
+      assert.equal(wrong.ok, false);
+      const pairing = await homey.pair('flagship');
+      assert.equal((await ask(pairing, 'context')).board, null);
+      assert.equal((await pairing.emit('show_grid', { grid: message })).ok, false);
+    });
+
     it('tells the widgets when it comes and goes', async () => {
       const board = await createLocalBoard();
       const device = await pairLocal('flagship', board);

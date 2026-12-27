@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- style: src/shared/board.css -->
+  <!-- style: src/shared/editor.css -->
   <!-- style: src/widget/widget.css -->
 </head>
 <body class="homey-widget-full">
@@ -14,25 +15,31 @@
       <button type="button" id="end-temporary" class="hy-nostyle link" data-text="widget.end_now" hidden></button>
     </div>
     <form id="composer" hidden>
-      <div class="entry">
+      <div id="entry" class="entry">
+        <button type="button" id="edit" class="hy-nostyle icon is-quiet" data-label="widget.write_on_board">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <textarea id="text" rows="1" data-placeholder="widget.placeholder" data-label="widget.placeholder" enterkeyhint="enter"></textarea>
-        <button type="submit" id="send" class="hy-nostyle icon" data-label="widget.send">
+        <button type="submit" id="send" class="hy-nostyle icon" data-label="editor.send">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
       <div id="tools" hidden>
         <div id="chips" class="chips"></div>
         <div class="options">
-          <select id="duration" data-label="widget.duration.label"></select>
+          <select id="duration" data-label="editor.duration.label"></select>
           <select id="design" data-label="widget.design" hidden></select>
         </div>
+        <button type="submit" id="send-board" class="hy-nostyle primary" data-text="editor.send" hidden></button>
         <div class="links">
           <button type="button" id="clear" class="hy-nostyle link" data-text="widget.clear"></button>
+          <button type="button" id="undo" class="hy-nostyle link" data-text="editor.undo" hidden></button>
+          <button type="button" id="wipe" class="hy-nostyle link" data-text="editor.wipe" hidden></button>
           <button type="button" id="cancel" class="hy-nostyle link" data-text="widget.cancel"></button>
         </div>
       </div>
     </form>
   </div>
-  <!-- scripts: library src/shared/dom.js src/shared/board.js src/widget/widget.js -->
+  <!-- scripts: library src/shared/dom.js src/shared/board.js src/shared/editor.js src/widget/widget.js -->
 </body>
 </html>

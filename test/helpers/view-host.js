@@ -53,7 +53,10 @@ function createClient(kind, texts, options) {
       getSettings: () => options.settings,
       getDeviceIds: () => options.deviceIds,
       getWidgetInstanceId: () => 'widget',
-      hapticFeedback: () => {},
+      hapticFeedback: () => {
+        // Homey only allows this right after a touch
+        throw new Error('shortPressHapticFeedback can only be called during a user touch or click event.');
+      },
     };
   }
   return {

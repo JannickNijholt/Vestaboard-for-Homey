@@ -142,7 +142,36 @@
     "repair": {
       "title": "Verbindingen",
       "text": "Wijzig hoe Homey dit bord bereikt."
+    },
+    "write": {
+      "title": "Bericht schrijven",
+      "text": "Zet een bericht precies op de goede plek op __name__, en verstuur het direct.",
+      "shown": "Het bericht staat op het bord.",
+      "connections": "Verbindingen wijzigen"
     }
+  },
+  "editor": {
+    "canvas": "Tekenvlak",
+    "text": "Typen",
+    "erase": "Gummen",
+    "hint_text": "Tik op een plek en typ. Kies een kleur om te tekenen.",
+    "hint_paint": "Tik of sleep om te tekenen.",
+    "undo": "Ongedaan maken",
+    "fill": "Vullen",
+    "wipe": "Leegmaken",
+    "send": "Versturen",
+    "duration": {
+      "label": "Duur",
+      "lasting": "Blijvend",
+      "minutes": "__count__ min",
+      "hours": "__count__ uur"
+    }
+  },
+  "outcome": {
+    "queued": "Dit volgt over een paar seconden.",
+    "held": "Dit volgt na de stille uren.",
+    "after_temporary": "Dit volgt na het tijdelijke bericht.",
+    "skipped": "Dit verschijnt niet tijdens de stille uren."
   },
   "widget": {
     "no_board": "Kies een bord in de instellingen van deze widget.",
@@ -153,17 +182,12 @@
     "temporary_until": "Tijdelijk bericht tot __time__",
     "end_now": "Nu beëindigen",
     "placeholder": "Schrijf een bericht",
-    "send": "Versturen",
     "clear": "Bord leegmaken",
     "cancel": "Annuleren",
     "design": "Ontwerp",
     "too_long": "De tekst is te lang voor dit bord",
-    "duration": {
-      "label": "Duur",
-      "lasting": "Blijvend",
-      "minutes": "__count__ min",
-      "hours": "__count__ uur"
-    }
+    "write_on_board": "Op het bord schrijven",
+    "write_hint": "Tik op het bord om er precies op de goede plek te schrijven."
   },
   "settings": {
     "title": "Vestaboard",
@@ -181,26 +205,12 @@
     "show": "Op bord tonen",
     "delete_question": "Het ontwerp __name__ verwijderen? Flows die het gebruiken werken dan niet meer.",
     "close_question": "Sluiten zonder op te slaan?",
-    "canvas": "Tekenvlak",
-    "tool_text": "Typen",
-    "tool_erase": "Gummen",
-    "hint_text": "Tik op een plek en typ. Kies een kleur om te tekenen.",
-    "hint_paint": "Tik of sleep om te tekenen.",
-    "undo": "Ongedaan maken",
-    "fill": "Vullen",
-    "wipe": "Leegmaken",
     "name": "Naam",
     "size": "Formaat",
     "other_size": "Ander formaat",
     "place_text": "Tekst in het midden",
     "place": "Tekst plaatsen",
     "save": "Opslaan",
-    "close": "Sluiten",
-    "outcome": {
-      "queued": "Het ontwerp volgt over een paar seconden.",
-      "held": "Het ontwerp volgt na de stille uren.",
-      "after_temporary": "Het ontwerp volgt na het tijdelijke bericht.",
-      "skipped": "Het ontwerp verschijnt niet tijdens de stille uren."
-    }
+    "close": "Sluiten"
   }
 }

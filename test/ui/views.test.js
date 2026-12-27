@@ -205,6 +205,7 @@ describe('views', () => {
       cloud.addBoard('token');
       const device = await addFlagship(board);
       const { page, state } = await host.openPairing('flagship', await homey.repair(device));
+      await page.getByRole('button', { name: 'Change the connections' }).click();
       await page.getByText('Change how Homey reaches this board').waitFor();
       assert.equal(await page.locator('#vb-name').count(), 0);
       await page.getByRole('button', { name: 'Set up' }).click();
@@ -216,6 +217,191 @@ describe('views', () => {
       await waitFor(() => state.isDone);
       assert.deepEqual(device.connections.tiles, []);
       assert.equal(device.transport.kind, 'cloud');
+      await page.close();
+    });
+
+    it('writes on the board from the device', async () => {
+      const board = await createBoard();
+      board.grid[0][0] = CHIP.red;
+      const device = await addFlagship(board);
+      const { page, state } = await host.openPairing('flagship', await homey.repair(device));
+      await page.getByText('in exactly the right place on Hallway').waitFor();
+      const canvas = page.locator('.vb-canvas .vb-board');
+      assert.equal(await canvas.locator('.is-chip').count(), 1, 'starts with what is on the board');
+      await tap(page, canvas, 3, 10);
+      await page.keyboard.type('hi');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('you');
+      await page.selectOption('#vb-duration', { label: '5 min' });
+      await submit(page);
+      await page.getByText('The message is on the board').waitFor();
+      assert.deepEqual(board.grid[3].slice(9, 13), [0, 8, 9, 0]);
+      assert.deepEqual(board.grid[4].slice(9, 14), [0, 25, 15, 21, 0]);
+      assert.equal(board.grid[0][0], CHIP.red);
+      assert.equal(device.engine.isTemporary, true);
+      assert.equal(state.isDone, false, 'stays open for a next message');
+
+      board.intercept = () => ({ status: 500, body: 'Oops' });
+      await page.getByRole('button', { name: 'Clear' }).click();
+      assert.equal(await page.getByText('The message is on the board').count(), 0);
+      await submit(page);
+      await page.getByRole('alert').waitFor();
+      board.intercept = null;
+      await page.getByRole('button', { name: 'Undo' }).click();
+      assert.equal(await canvas.locator('.is-chip').count(), 1);
+
+      await page.getByRole('button', { name: 'Change the connections' }).click();
+      await page.getByRole('button', { name: 'Write a message' }).click();
+      await canvas.waitFor();
+      await page.close();
+    });
+
+    it('starts with the connections when the board is out of reach', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      await device.setUnavailable('Gone');
+      const { page } = await host.openPairing('flagship', await homey.repair(device));
+      await page.getByText('Change how Homey reaches this board').waitFor();
+      await page.close();
+    });
+  });
+
+  describe('writing on the board', () => {
+    /** Open the widget and tap a flap. */
+    async function write(board, row, col) {
+      const device = await addFlagship(board);
+      const { page, state } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await waitFor(() => state.isReady);
+      await tap(page, page.locator('#board'), row, col);
+      return { device, page, state };
+    }
+    const flaps = (page) => page.locator('.vb-flap').evaluateAll((all) => all.map(({ textContent }) => textContent || ' '));
+    const line = async (page, row) => (await flaps(page)).slice(row * 22, (row + 1) * 22).join('');
+    /** What a phone does: it changes the text, without telling the keys. */
+    const change = (page, edit) => page.locator('.vb-typing').evaluate((field, [from, to]) => {
+      field.value = field.value.replace(from, to);
+      field.dispatchEvent(new Event('input'));
+    }, edit);
+
+    it('puts letters exactly where the user taps', async () => {
+      const board = await createBoard();
+      board.grid[5][21] = CHIP.red;
+      const { page } = await write(board, 2, 5);
+      await page.keyboard.type('hey');
+      assert.equal(await line(page, 2), '     HEY              ');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('you');
+      assert.equal(await line(page, 3), '     YOU              ', 'goes on below the first letter');
+      await tap(page, page.locator('#board'), 0, 21);
+      await page.keyboard.type('ab');
+      assert.equal(await line(page, 0), `${' '.repeat(21)}A`);
+      assert.equal(await line(page, 1), `B${' '.repeat(21)}`);
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.type('c');
+      assert.equal((await line(page, 2)).slice(0, 4), '  C ');
+
+      await page.getByRole('button', { name: 'Green' }).click();
+      await tap(page, page.locator('#board'), 5, 0);
+      await page.getByRole('button', { name: 'Erase' }).click();
+      await tap(page, page.locator('#board'), 0, 21);
+      await page.selectOption('#duration', { value: '3600' });
+      await page.click('#send-board');
+      await page.getByText('Temporary message until').waitFor();
+      assert.equal(board.grid[5][0], CHIP.green);
+      assert.equal(board.grid[5][21], CHIP.red, 'keeps what was there');
+      assert.equal(board.grid[0][21], 0);
+      assert.deepEqual(board.grid[2].slice(4, 9), [0, 8, 5, 25, 0]);
+      assert.equal(await page.locator('#send-board').isVisible(), false);
+      await page.close();
+    });
+
+    it('erases with the keyboard, also what was there already', async () => {
+      const board = await createBoard();
+      [1, 2, 3].forEach((code, col) => {
+        board.grid[0][col] = code;
+      });
+      const { page } = await write(board, 0, 3);
+      await page.keyboard.type('d');
+      for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+      assert.equal((await line(page, 0)).slice(0, 4), 'A   ');
+      await page.keyboard.type('x');
+      assert.equal((await line(page, 0)).slice(0, 4), 'AX  ');
+      await page.keyboard.press('Home');
+      await page.click('#undo');
+      await tap(page, page.locator('#board'), 0, 0);
+      await page.keyboard.press('Delete');
+      assert.equal((await line(page, 0))[0], ' ');
+      await page.click('#cancel');
+      await waitFor(async () => (await line(page, 0)).slice(0, 3) === 'ABC');
+      assert.equal(board.grid[0][0], 1);
+      await page.close();
+    });
+
+    it('follows a phone that changes words', async () => {
+      const board = await createBoard();
+      const { page } = await write(board, 1, 2);
+      await change(page, [/$/, 'teh']);
+      await change(page, ['teh', 'the ']);
+      await change(page, [/$/, 'cat']);
+      assert.equal(await line(page, 1), '  THE CAT             ');
+      await change(page, [/ cat$/, '']);
+      assert.equal(await line(page, 1), '  THE                 ');
+      await change(page, [/.*/s, '']);
+      assert.equal(await line(page, 1), ' '.repeat(22));
+      await page.close();
+    });
+
+    it('stays on the board', async () => {
+      const board = await createBoard();
+      const { page } = await write(board, 5, 20);
+      await page.keyboard.type('a');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('b');
+      assert.equal(await line(page, 5), `${' '.repeat(20)}AB`);
+      await page.close();
+    });
+
+    it('goes on with a text and with a design', async () => {
+      const board = await createBoard();
+      const device = await addFlagship(board);
+      homey.app.designs.save({ name: 'Small', grid: createGrid(3, 15, CHIP.blue) });
+      const { page } = await host.openWidget('board', { deviceIds: [device.getId()] });
+      await page.click('#text');
+      await page.keyboard.type('hi');
+      await page.click('#edit');
+      assert.equal((await flaps(page)).join('').trim(), 'HI');
+      await page.selectOption('#design', { label: 'Small' });
+      assert.equal(await page.locator('.vb-flap.is-chip').count(), 45);
+      await device.showText('other');
+      assert.equal(await page.locator('.vb-flap.is-chip').count(), 45, 'news waits');
+      await page.click('#wipe');
+      await page.keyboard.type('top');
+      assert.equal((await line(page, 0)).trim(), 'TOP');
+      await page.close();
+    });
+
+    it('tells when a message has to wait', async () => {
+      const board = await createBoard();
+      const { device, page } = await write(board, 0, 0);
+      device.showGrid = async () => 'held';
+      await page.keyboard.type('hi');
+      await page.click('#send-board');
+      await page.getByText('This follows after the quiet hours').waitFor();
+      await page.close();
+    });
+
+    it('keeps the message when sending fails', async () => {
+      const board = await createBoard();
+      const { page } = await write(board, 0, 0);
+      await page.keyboard.type('hi');
+      board.intercept = () => ({ status: 500, body: 'Oops' });
+      await page.click('#send-board');
+      await page.locator('.status.is-error').waitFor();
+      assert.equal((await line(page, 0)).slice(0, 2), 'HI');
+      board.intercept = null;
+      await page.click('#send-board');
+      await waitFor(() => board.grid[0][0] === 8);
       await page.close();
     });
   });
@@ -378,6 +564,13 @@ describe('views', () => {
     });
   });
 });
+
+/** Tap the middle of a flap. */
+async function tap(page, board, row, col) {
+  const flap = board.locator('.vb-flap').nth(row * 22 + col);
+  const { x, y, width, height } = await flap.boundingBox();
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+}
 
 /** @param {() => any} check */
 async function waitFor(check) {

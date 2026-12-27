@@ -3,5 +3,5 @@
 const { createApi } = require('../../lib/homey/views');
 
 module.exports = createApi([
-  'getBoard', 'showText', 'showDesign', 'clear', 'endTemporary', 'getDesigns',
+  'getBoard', 'showText', 'showGrid', 'showDesign', 'clear', 'endTemporary', 'getDesigns',
 ]);

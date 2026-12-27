@@ -14,5 +14,9 @@
   "1.0.3": {
     "en": "Fills in names, numbers and reasons in messages, such as the explanation of an error.",
     "nl": "Vult namen, aantallen en redenen in meldingen in, zoals de uitleg bij een fout."
+  },
+  "1.1.0": {
+    "en": "Write on the board itself: tap a flap and type, or draw with colors, and send it right away. In the widget, and at the device under Repair.",
+    "nl": "Schrijf op het bord zelf: tik op een flap en typ, of teken met kleuren, en verstuur het direct. In de widget, en bij het apparaat onder Repareren."
   }
 }

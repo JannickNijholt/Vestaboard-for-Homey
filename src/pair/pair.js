@@ -1,4 +1,7 @@
-/** The view to add a board, and to repair one. */
+/**
+ * The view to add a board, and to repair one. For a board that works, repairing
+ * starts with writing on it: Homey has no other place for that at a device.
+ */
 const LOCAL_API_ADDRESS = 'vestaboard.com/local-api';
 const TOKEN_ADDRESS = 'web.vestaboard.com';
 
@@ -477,8 +480,56 @@ function showFinish() {
         await Homey.done();
       },
     }),
+    context.isRepair && button(t('pair.write.title'), showWriting),
   );
   drawPreview();
+}
+
+/** Write on the board, on exactly the flaps the user wants. */
+function showWriting() {
+  const { board } = state.context;
+  const element = h('div', { tabindex: 0, role: 'application', 'aria-label': t('editor.canvas') });
+  const hint = h('p', { class: 'vb-hint' });
+  const result = h('p', { class: 'vb-result', role: 'status' });
+  const duration = h('select', { id: 'vb-duration', class: 'homey-form-select' }, createDurations());
+  const canvas = h('div', { class: 'vb-canvas' }, element);
+  const editor = new BoardEditor(new BoardView(element), {
+    getLook: () => board,
+    onChange: () => {
+      hint.textContent = editor.hint;
+      setDisabled(undo, !editor.canUndo);
+      result.textContent = '';
+    },
+  });
+  const undo = smallButton(t('editor.undo'), () => editor.undo());
+  const wipe = smallButton(t('editor.wipe'), () => {
+    editor.fill(VB.BLANK);
+    editor.moveTo(0, 0);
+    editor.select('text');
+  });
+
+  show(
+    heading(t('pair.write.title'), t('pair.write.text', { name: state.context.name })),
+    form([
+      canvas,
+      editor.toolbar,
+      hint,
+      h('div', { class: 'vb-buttons vb-edits' }, undo, wipe),
+      field('vb-duration', t('editor.duration.label'), duration),
+    ], {
+      text: t('editor.send'),
+      action: async () => {
+        const { grid } = editor;
+        const { outcome } = await ask('show_grid', { grid, duration: Number(duration.value) });
+        board.grid = VB.cloneGrid(grid);
+        result.textContent = outcome === 'shown' ? `✓ ${t('pair.write.shown')}` : t(`outcome.${outcome}`);
+      },
+    }),
+    result,
+    button(t('pair.write.connections'), showFinish),
+  );
+  // The keyboard would cover the page, so that waits for a tap
+  editor.open(board.grid ?? VB.createGrid(board.rows, board.cols), { focus: false });
 }
 
 /** Go on where the user was when the view closed. */
@@ -505,6 +556,7 @@ async function start() {
     const context = await ask('context');
     Object.assign(state, { context, newKeys: context.newKeys });
     if (context.isResumed) showResumed();
+    else if (context.board?.isAvailable) showWriting();
     else back();
   } catch (error) {
     show(h('div', { class: 'vb-error', role: 'alert' }, error.message), button(t('pair.retry'), start));

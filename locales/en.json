@@ -142,7 +142,36 @@
     "repair": {
       "title": "Connections",
       "text": "Change how Homey reaches this board."
+    },
+    "write": {
+      "title": "Write a message",
+      "text": "Put a message in exactly the right place on __name__, and send it right away.",
+      "shown": "The message is on the board.",
+      "connections": "Change the connections"
     }
+  },
+  "editor": {
+    "canvas": "Drawing area",
+    "text": "Type",
+    "erase": "Erase",
+    "hint_text": "Tap a spot and type. Use a color to draw.",
+    "hint_paint": "Tap or drag to draw.",
+    "undo": "Undo",
+    "fill": "Fill",
+    "wipe": "Clear",
+    "send": "Send",
+    "duration": {
+      "label": "Duration",
+      "lasting": "Lasting",
+      "minutes": "__count__ min",
+      "hours": "__count__ hr"
+    }
+  },
+  "outcome": {
+    "queued": "This follows in a few seconds.",
+    "held": "This follows after the quiet hours.",
+    "after_temporary": "This follows after the temporary message.",
+    "skipped": "This doesn't appear during the quiet hours."
   },
   "widget": {
     "no_board": "Choose a board in the settings of this widget.",
@@ -153,17 +182,12 @@
     "temporary_until": "Temporary message until __time__",
     "end_now": "End now",
     "placeholder": "Write a message",
-    "send": "Send",
     "clear": "Clear the board",
     "cancel": "Cancel",
     "design": "Design",
     "too_long": "The text is too long for this board",
-    "duration": {
-      "label": "Duration",
-      "lasting": "Lasting",
-      "minutes": "__count__ min",
-      "hours": "__count__ hr"
-    }
+    "write_on_board": "Write on the board",
+    "write_hint": "Tap the board to write in exactly the right place."
   },
   "settings": {
     "title": "Vestaboard",
@@ -181,26 +205,12 @@
     "show": "Show on board",
     "delete_question": "Delete the design __name__? Flows that use it will stop working.",
     "close_question": "Close without saving?",
-    "canvas": "Drawing area",
-    "tool_text": "Type",
-    "tool_erase": "Erase",
-    "hint_text": "Tap a spot and type. Use a color to draw.",
-    "hint_paint": "Tap or drag to draw.",
-    "undo": "Undo",
-    "fill": "Fill",
-    "wipe": "Clear",
     "name": "Name",
     "size": "Size",
     "other_size": "Other size",
     "place_text": "Text in the middle",
     "place": "Place text",
     "save": "Save",
-    "close": "Close",
-    "outcome": {
-      "queued": "The design follows in a few seconds.",
-      "held": "The design follows after the quiet hours.",
-      "after_temporary": "The design follows after the temporary message.",
-      "skipped": "The design isn't shown during the quiet hours."
-    }
+    "close": "Close"
   }
 }

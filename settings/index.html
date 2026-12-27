@@ -63,19 +63,27 @@
   opacity: 0.45;
 }
 
-.vb-board.is-editable {
-  cursor: crosshair;
-  touch-action: none;
-}
-
-.vb-flap.is-cursor {
-  outline: 2px solid #2083d5;
-  outline-offset: 1px;
-  z-index: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .vb-flap.is-turning { animation: none; }
+}
+</style>
+<style>
+.vb-board.is-editable { cursor: crosshair; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vb-flap.is-cursor { z-index: 1; outline: 2px solid #2083d5; outline-offset: 1px; animation: vb-cursor 1.2s steps(1) infinite; }
+@keyframes vb-cursor { 60% { outline-color: rgba(32, 131, 213, 0.35); } }
+
+/* Brings up the keyboard on phones, without being seen */
+.vb-typing { position: absolute; box-sizing: border-box; width: 2px !important; height: 20px !important; margin: 0; padding: 0 !important; border: 0 !important; opacity: 0; overflow: hidden; resize: none; font-size: 16px; pointer-events: none; }
+
+.vb-tools { display: flex; align-items: stretch; gap: 8px; margin: 14px 0 0; }
+.vb-tools button { box-sizing: border-box; height: 40px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); background: none; color: inherit; font: inherit; cursor: pointer; }
+.vb-tools .vb-tool { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; border-radius: 8px; font-weight: 600; }
+.vb-palette { display: flex; flex: 1; gap: 6px; min-width: 0; }
+.vb-palette button { flex: 1; min-width: 0; border-radius: 6px; }
+.vb-tools .is-selected { outline: 3px solid #2083d5; outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-flap.is-cursor { animation: none; }
 }
 </style>
 <style>
@@ -95,17 +103,6 @@ main h2 { margin: 24px 0 12px; font-size: 18px; font-weight: 600; }
 .item .links button.is-danger { color: #c22418; }
 .item .links select { max-width: 180px; padding: 4px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 14px; }
 
-#canvas { outline: none; }
-#canvas:focus-visible { box-shadow: 0 0 0 3px rgba(32, 131, 213, 0.5); }
-
-/* Brings up the keyboard on phones, without being seen */
-#typing { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
-
-.tools { display: flex; align-items: stretch; gap: 8px; margin: 14px 0 0; }
-.tool { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 40px; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 8px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.palette { display: flex; flex: 1; gap: 6px; min-width: 0; }
-.palette button { flex: 1; min-width: 0; height: 40px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 6px; cursor: pointer; }
-.tools .is-selected { outline: 3px solid #2083d5; outline-offset: 1px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 #place { margin-top: 8px; }
 .wide { width: 100%; margin-top: 8px; }
@@ -132,22 +129,13 @@ main h2 { margin: 24px 0 12px; font-size: 18px; font-weight: 600; }
   </main>
 
   <main id="editor" hidden>
-    <div id="canvas" tabindex="0" role="application" data-label="settings.canvas"></div>
-    <input id="typing" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-hidden="true" tabindex="-1">
-
-    <div class="tools" role="toolbar">
-      <button type="button" id="tool-text" class="hy-nostyle tool" data-label="settings.tool_text">Aa</button>
-      <div id="palette" class="palette"></div>
-      <button type="button" id="tool-erase" class="hy-nostyle tool" data-label="settings.tool_erase">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 19h11M5 14l8-8a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3l-7 7H9l-4-4a1 1 0 0 1 0-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
-      </button>
-    </div>
+    <div id="canvas" tabindex="0" role="application" data-label="editor.canvas"></div>
     <p id="tool-hint" class="quiet"></p>
 
     <div class="actions">
-      <button type="button" id="undo" class="homey-button-secondary-shadow" data-text="settings.undo"></button>
-      <button type="button" id="fill" class="homey-button-secondary-shadow" data-text="settings.fill"></button>
-      <button type="button" id="wipe" class="homey-button-secondary-shadow" data-text="settings.wipe"></button>
+      <button type="button" id="undo" class="homey-button-secondary-shadow" data-text="editor.undo"></button>
+      <button type="button" id="fill" class="homey-button-secondary-shadow" data-text="editor.fill"></button>
+      <button type="button" id="wipe" class="homey-button-secondary-shadow" data-text="editor.wipe"></button>
     </div>
 
     <div class="homey-form-group">
@@ -1382,26 +1370,352 @@ class BoardView {
 
 }
 
+const EDITOR_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'white', 'black'];
+const MAX_UNDO = 50;
+/** How long a message can stay, in minutes; 0 is a message that lasts. */
+const DURATIONS = [0, 1, 5, 15, 60, 240];
+/** Always in the text field, so the keyboard of a phone has something to delete. */
+const FILLER = '\u200b';
+
+/**
+ * Lets the user type and draw on a board, on exactly the flaps they want.
+ *
+ * @example
+ * const editor = new BoardEditor(view, { getLook: () => board });
+ * element.append(editor.toolbar);
+ * editor.open(grid);
+ */
+class BoardEditor {
+
+  /**
+   * @param {BoardView} view
+   * @param {object} options
+   * @param {(size: { rows, cols }) => object} options.getLook What `setBoard` of the view needs.
+   * @param {() => void} [options.onChange]
+   */
+  constructor(view, { getLook, onChange = () => {} }) {
+    this.view = view;
+    this.getLook = getLook;
+    this.onChange = onChange;
+    this.isOpen = false;
+    /** `text`, `erase` or a code to paint with. */
+    this.tool = 'text';
+    this.history = [];
+    this.moveTo(0, 0);
+
+    // Receives what is typed, as only a text field brings up the keyboard
+    this.field = h('textarea', {
+      class: 'vb-typing', rows: 1, tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'enter',
+    });
+    view.element.after(this.field);
+    this.toolbar = this.createToolbar();
+    this.listen();
+  }
+
+  createToolbar() {
+    const tool = (id, attributes, ...children) => h('button', {
+      type: 'button',
+      'data-tool': id,
+      // Keeps the keyboard open
+      onmousedown: (event) => event.preventDefault(),
+      onclick: () => this.select(id),
+      ...attributes,
+    }, ...children);
+    const eraser = document.createElement('template');
+    eraser.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 19h11M5 14l8-8a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3l-7 7H9l-4-4a1 1 0 0 1 0-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    return h('div', { class: 'vb-tools', role: 'toolbar' }, [
+      tool('text', { class: 'vb-tool', 'aria-label': t('editor.text'), title: t('editor.text') }, 'Aa'),
+      h('div', { class: 'vb-palette' }, EDITOR_COLORS.map((color) => tool(VB.CHIP[color], {
+        'aria-label': t(`colors.${color}`),
+        style: `background:${VB.CHIP_COLORS[VB.CHIP[color]]}`,
+      }))),
+      tool('erase', { class: 'vb-tool', 'aria-label': t('editor.erase'), title: t('editor.erase') }, eraser.content),
+    ]);
+  }
+
+  /** @returns {number[][]} */
+  get grid() {
+    return this.view.shown;
+  }
+
+  /**
+   * @param {number[][]} grid
+   * @param {{ row?: number, col?: number, focus?: boolean }} [options]
+   */
+  open(grid, { row = 0, col = 0, focus = true } = {}) {
+    this.isOpen = true;
+    this.history = [];
+    this.view.element.classList.add('is-editable');
+    this.setGrid(grid);
+    this.moveTo(row, col);
+    this.select('text', { focus });
+  }
+
+  close() {
+    this.isOpen = false;
+    this.view.element.classList.remove('is-editable');
+    this.field.blur();
+    this.drawCursor();
+  }
+
+  setGrid(grid) {
+    this.view.setBoard(this.getLook({ rows: grid.length, cols: grid[0].length }));
+    this.view.setGrid(grid, { animate: false });
+    this.moveTo(Math.min(this.row, grid.length - 1), Math.min(this.col, grid[0].length - 1));
+    this.onChange();
+  }
+
+  /** Change all of the board, in a way that can be undone. */
+  replace(grid) {
+    this.remember();
+    this.setGrid(grid);
+  }
+
+  fill(code) {
+    const { rows, cols } = this.view.board;
+    this.replace(VB.createGrid(rows, cols, code));
+  }
+
+  get canUndo() {
+    return this.history.length > 0;
+  }
+
+  remember() {
+    this.isTyping = false;
+    this.history.push(VB.cloneGrid(this.grid));
+    if (this.history.length > MAX_UNDO) this.history.shift();
+  }
+
+  undo() {
+    const grid = this.history.pop();
+    if (!grid) return;
+    this.setGrid(grid);
+    this.resetTyping();
+  }
+
+  /** What the user can do now. */
+  get hint() {
+    return t(this.tool === 'text' ? 'editor.hint_text' : 'editor.hint_paint');
+  }
+
+  get paint() {
+    return this.tool === 'erase' ? VB.BLANK : this.tool;
+  }
+
+  select(tool, { focus = true } = {}) {
+    this.tool = tool;
+    this.toolbar.querySelectorAll('[data-tool]').forEach((button) => {
+      const isSelected = button.dataset.tool === String(tool);
+      button.classList.toggle('is-selected', isSelected);
+      button.setAttribute('aria-pressed', String(isSelected));
+    });
+    this.drawCursor();
+    if (tool !== 'text') this.field.blur();
+    else if (focus) this.focus();
+    this.onChange();
+  }
+
+  /** Has to happen while the user touches the screen, or phones ignore it. */
+  focus() {
+    // Brings the keyboard back when it was put away
+    if (document.activeElement === this.field) this.field.blur();
+    this.field.focus({ preventScroll: true });
+  }
+
+  // Typing
+
+  /** Go to a flap. A next line starts below it. */
+  moveTo(row, col) {
+    Object.assign(this, { row, col, margin: col });
+    if (!this.field) return;
+    this.resetTyping();
+    this.drawCursor();
+  }
+
+  /** Go some flaps back or forward, over the end of a line if needed. */
+  step(steps) {
+    const { rows, cols } = this.view.board;
+    const next = Math.max(0, Math.min(rows * cols - 1, this.row * cols + this.col + steps));
+    this.row = Math.floor(next / cols);
+    this.col = next % cols;
+  }
+
+  drawCursor() {
+    this.view.element.querySelector('.is-cursor')?.classList.remove('is-cursor');
+    const flap = this.view.flaps[this.row]?.[this.col];
+    if (!this.isOpen || this.tool !== 'text' || !flap) return;
+    flap.classList.add('is-cursor');
+    // The page scrolls to the field, so it has to be where the user types
+    const { element } = this.view;
+    this.field.style.left = `${element.offsetLeft + flap.offsetLeft}px`;
+    this.field.style.top = `${element.offsetTop + flap.offsetTop}px`;
+  }
+
+  resetTyping() {
+    this.isTyping = false;
+    /** What is in the field, in codes, and where each of them went. */
+    this.typed = [];
+    this.trail = [];
+    this.emptyField();
+  }
+
+  emptyField() {
+    this.field.value = FILLER;
+    this.placeCaret();
+  }
+
+  /** Only in a field with the focus: Safari would move the focus along. */
+  placeCaret() {
+    const { length } = this.field.value;
+    if (document.activeElement === this.field) this.field.setSelectionRange(length, length);
+  }
+
+  /**
+   * Phones change words while the user is typing, so look at what became of the
+   * text instead of at the keys.
+   */
+  onInput() {
+    const { value } = this.field;
+    if (this.tool !== 'text') {
+      this.resetTyping();
+      return;
+    }
+    const isDeleted = !value.includes(FILLER) && this.typed.length === 0 && value === '';
+    const codes = VB.encodeText(value.replaceAll(FILLER, ''), { heart: this.view.board.heart })
+      .filter((code) => code !== VB.SPRING);
+    let same = 0;
+    while (same < codes.length && codes[same] === this.typed[same]) same += 1;
+    if (!isDeleted && same === codes.length && same === this.typed.length) return;
+
+    if (!this.isTyping) this.remember();
+    this.isTyping = true;
+    if (isDeleted) {
+      this.step(-1);
+      this.view.setCode(this.row, this.col, VB.BLANK);
+    }
+    while (this.trail.length > same) this.takeBack();
+    codes.slice(same).forEach((code) => this.put(code));
+    this.typed = codes;
+    if (codes.length === 0) this.emptyField();
+    this.drawCursor();
+    this.onChange();
+  }
+
+  put(code) {
+    const { row, col } = this;
+    const { rows } = this.view.board;
+    this.trail.push({ row, col, code });
+    if (code === VB.NEWLINE) {
+      if (row < rows - 1) Object.assign(this, { row: row + 1, col: this.margin });
+      return;
+    }
+    this.view.setCode(row, col, code);
+    this.step(1);
+  }
+
+  takeBack() {
+    const { row, col, code } = this.trail.pop();
+    Object.assign(this, { row, col });
+    if (code !== VB.NEWLINE) this.view.setCode(row, col, VB.BLANK);
+  }
+
+  onKey(event) {
+    if (this.tool !== 'text') return;
+    const { rows } = this.view.board;
+    const { row, col } = this;
+    if (event.key === 'Delete') {
+      this.remember();
+      this.view.setCode(row, col, VB.BLANK);
+      this.resetTyping();
+      this.onChange();
+    } else if (event.key === 'ArrowUp') this.moveTo(Math.max(0, row - 1), col);
+    else if (event.key === 'ArrowDown') this.moveTo(Math.min(rows - 1, row + 1), col);
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      this.step(event.key === 'ArrowLeft' ? -1 : 1);
+      this.moveTo(this.row, this.col);
+    } else return;
+    event.preventDefault();
+  }
+
+  // Pointing
+
+  listen() {
+    const { element } = this.view;
+    let last = null;
+    const draw = ({ row, col }) => {
+      // Fast movements skip flaps, so fill in the ones in between
+      const from = last ?? { row, col };
+      const steps = Math.max(Math.abs(row - from.row), Math.abs(col - from.col), 1);
+      for (let step = 0; step <= steps; step++) {
+        this.view.setCode(
+          Math.round(from.row + ((row - from.row) * step) / steps),
+          Math.round(from.col + ((col - from.col) * step) / steps),
+          this.paint,
+        );
+      }
+      this.onChange();
+    };
+    const point = (event) => {
+      const position = this.view.locate(event.clientX, event.clientY);
+      // With a finger it's hard to hit a flap at once, so the cursor follows
+      if (this.tool === 'text') this.moveTo(position.row, position.col);
+      else draw(position);
+      last = position;
+    };
+
+    element.addEventListener('pointerdown', (event) => {
+      if (!this.isOpen) return;
+      if (this.tool !== 'text') this.remember();
+      last = null;
+      point(event);
+      element.setPointerCapture(event.pointerId);
+    });
+    element.addEventListener('pointermove', (event) => {
+      if (last) point(event);
+    });
+    ['pointerup', 'pointercancel'].forEach((name) => element.addEventListener(name, () => {
+      if (last && this.tool === 'text' && name === 'pointerup') this.focus();
+      last = null;
+    }));
+    // Not every phone shows its keyboard on the event above
+    element.addEventListener('click', () => {
+      if (this.isOpen && this.tool === 'text' && document.activeElement !== this.field) this.focus();
+    });
+    // Would take the focus away from the field, and with it the keyboard
+    element.addEventListener('mousedown', (event) => this.isOpen && event.preventDefault());
+    element.addEventListener('focus', () => this.isOpen && this.tool === 'text' && this.focus());
+    this.field.addEventListener('focus', () => this.placeCaret());
+    this.field.addEventListener('keydown', (event) => this.onKey(event));
+    this.field.addEventListener('input', () => this.onInput());
+  }
+
+}
+
+/** The grid in the middle of a board that may be larger. */
+function centerOn(grid, { rows, cols }) {
+  const top = Math.floor((rows - grid.length) / 2);
+  const left = Math.floor((cols - grid[0].length) / 2);
+  return VB.pasteGrid(VB.createGrid(rows, cols), grid, top, left);
+}
+
+/** The choices for how long a message stays, in seconds. */
+const createDurations = () => DURATIONS.map((minutes) => {
+  const key = minutes === 0 ? 'lasting' : minutes < 60 ? 'minutes' : 'hours';
+  return h('option', { value: minutes * 60 }, t(`editor.duration.${key}`, { count: minutes < 60 ? minutes : minutes / 60 }));
+});
+
 /** Settings of the app: drawing designs, and an overview of the boards. */
 let Homey = null;
 
 const find = (id) => document.getElementById(id);
-const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'white', 'black'];
-const MAX_UNDO = 50;
 
 const state = {
   boards: [],
   designs: [],
   /** The design that is being changed. */
   design: null,
-  /** `text`, `erase` or a code to paint with. */
-  tool: 'text',
-  cursor: { row: 0, col: 0 },
-  undo: [],
-  board: null,
-  isDirty: false,
 };
-const canvas = new BoardView(find('canvas'));
+let editor = null;
 
 const api = (method, path, body) => new Promise((resolve, reject) => {
   Homey.api(method, path, body ?? null, (error, result) => {
@@ -1502,17 +1816,11 @@ async function removeDesign({ id, name }) {
   }
 }
 
-/** The design with empty space around it, when the board is larger. */
-function centerOn(grid, { rows, cols }) {
-  const { rows: height, cols: width } = sizeOf(grid);
-  return VB.pasteGrid(VB.createGrid(rows, cols), grid, Math.floor((rows - height) / 2), Math.floor((cols - width) / 2));
-}
-
 async function showOnBoard({ grid }, boardId) {
   const board = state.boards.find(({ id }) => id === boardId);
   try {
     const { outcome } = await api('POST', `/boards/${encodeURIComponent(boardId)}/grid`, { grid: centerOn(grid, board) });
-    if (outcome !== 'shown') Homey.alert(t(`settings.outcome.${outcome}`), 'info');
+    if (outcome !== 'shown') Homey.alert(t(`outcome.${outcome}`), 'info');
   } catch (error) {
     alertError(error);
   }
@@ -1521,24 +1829,21 @@ async function showOnBoard({ grid }, boardId) {
 // Editor
 
 function openEditor({ id, name, grid }) {
-  Object.assign(state, {
-    design: { id }, undo: [], cursor: { row: 0, col: 0 }, isDirty: false,
-  });
-  const size = sizeOf(grid);
+  state.design = { id };
   find('name').value = name;
   find('placed').value = '';
   find('editor-error').hidden = true;
-  renderSizes(size);
-  setCanvas(grid);
+  renderSizes(sizeOf(grid));
   find('overview').hidden = true;
   find('editor').hidden = false;
   // On a phone the keyboard would cover the page
-  selectTool('text', { focus: window.matchMedia('(hover: hover)').matches });
+  editor.open(grid, { focus: window.matchMedia('(hover: hover)').matches });
   window.scrollTo(0, 0);
 }
 
 function closeEditor() {
   state.design = null;
+  editor.close();
   find('editor').hidden = true;
   find('overview').hidden = false;
   window.scrollTo(0, 0);
@@ -1559,138 +1864,13 @@ function renderSizes(current) {
   find('size').value = `${current.cols}x${current.rows}`;
 }
 
-function setCanvas(grid) {
-  canvas.setBoard(getLook(sizeOf(grid)));
-  canvas.setGrid(grid, { animate: false });
-  find('canvas').classList.add('is-editable');
-  const { rows, cols } = sizeOf(grid);
-  state.cursor.row = Math.min(state.cursor.row, rows - 1);
-  state.cursor.col = Math.min(state.cursor.col, cols - 1);
-  drawCursor();
-  setDisabled(find('undo'), state.undo.length === 0);
-}
-
-function drawCursor() {
-  const { row, col } = state.cursor;
-  find('canvas').querySelector('.is-cursor')?.classList.remove('is-cursor');
-  if (state.tool === 'text') canvas.flaps[row][col].classList.add('is-cursor');
-}
-
-function remember() {
-  state.undo.push(VB.cloneGrid(canvas.shown));
-  if (state.undo.length > MAX_UNDO) state.undo.shift();
-  state.isDirty = true;
-  setDisabled(find('undo'), false);
-}
-
-function selectTool(tool, { focus = true } = {}) {
-  state.tool = tool;
-  find('tool-text').classList.toggle('is-selected', tool === 'text');
-  find('tool-erase').classList.toggle('is-selected', tool === 'erase');
-  find('palette').childNodes.forEach((button) => button.classList.toggle('is-selected', Number(button.dataset.code) === tool));
-  find('tool-hint').textContent = t(tool === 'text' ? 'settings.hint_text' : 'settings.hint_paint');
-  setDisabled(find('fill'), tool === 'text');
-  drawCursor();
-  if (tool === 'text' && focus) find('typing').focus({ preventScroll: true });
-}
-
-const getPaint = () => (state.tool === 'erase' ? VB.BLANK : state.tool);
-
-function moveCursor(steps) {
-  const { rows, cols } = canvas.board;
-  const position = state.cursor.row * cols + state.cursor.col + steps;
-  const next = Math.max(0, Math.min(rows * cols - 1, position));
-  state.cursor = { row: Math.floor(next / cols), col: next % cols };
-  drawCursor();
-}
-
-function type(text) {
-  const codes = VB.encodeText(text, { heart: canvas.board.heart });
-  if (codes.length === 0) return;
-  remember();
-  codes.forEach((code) => {
-    if (code === VB.NEWLINE) {
-      state.cursor.col = 0;
-      if (state.cursor.row < canvas.board.rows - 1) state.cursor.row += 1;
-      drawCursor();
-    } else if (code !== VB.SPRING) {
-      canvas.setCode(state.cursor.row, state.cursor.col, code);
-      moveCursor(1);
-    }
-  });
-}
-
-function onKey(event) {
-  if (state.tool !== 'text') return;
-  const { cols } = canvas.board;
-  const moves = {
-    ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols,
-  };
-  if (moves[event.key]) moveCursor(moves[event.key]);
-  else if (event.key === 'Enter') type('\n');
-  else if (event.key === 'Backspace') {
-    remember();
-    moveCursor(-1);
-    canvas.setCode(state.cursor.row, state.cursor.col, VB.BLANK);
-  } else if (event.key === 'Delete') {
-    remember();
-    canvas.setCode(state.cursor.row, state.cursor.col, VB.BLANK);
-  } else return;
-  event.preventDefault();
-}
-
-function setUpDrawing() {
-  const element = find('canvas');
-  let last = null;
-  const paint = ({ row, col }) => {
-    // Fast movements skip flaps, so fill in the ones in between
-    const from = last ?? { row, col };
-    const steps = Math.max(Math.abs(row - from.row), Math.abs(col - from.col), 1);
-    for (let step = 0; step <= steps; step++) {
-      canvas.setCode(
-        Math.round(from.row + ((row - from.row) * step) / steps),
-        Math.round(from.col + ((col - from.col) * step) / steps),
-        getPaint(),
-      );
-    }
-    last = { row, col };
-  };
-  element.addEventListener('pointerdown', (event) => {
-    const position = canvas.locate(event.clientX, event.clientY);
-    event.preventDefault();
-    if (state.tool === 'text') {
-      state.cursor = position;
-      drawCursor();
-      find('typing').focus({ preventScroll: true });
-      return;
-    }
-    remember();
-    last = null;
-    paint(position);
-    element.setPointerCapture(event.pointerId);
-  });
-  element.addEventListener('pointermove', (event) => {
-    if (last) paint(canvas.locate(event.clientX, event.clientY));
-  });
-  ['pointerup', 'pointercancel'].forEach((name) => element.addEventListener(name, () => {
-    last = null;
-  }));
-  element.addEventListener('focus', () => {
-    if (state.tool === 'text') find('typing').focus({ preventScroll: true });
-  });
-
-  const typing = find('typing');
-  typing.addEventListener('keydown', onKey);
-  typing.addEventListener('input', (event) => {
-    // Phones report what was typed here, and not as keys
-    if (event.isComposing) return;
-    type(typing.value);
-    typing.value = '';
-  });
-  typing.addEventListener('compositionend', () => {
-    type(typing.value);
-    typing.value = '';
-  });
+/** The name of a size follows the canvas, also when something is undone. */
+function onEdit() {
+  const { rows, cols } = sizeOf(editor.grid);
+  find('size').value = `${cols}x${rows}`;
+  find('tool-hint').textContent = editor.hint;
+  setDisabled(find('undo'), !editor.canUndo);
+  setDisabled(find('fill'), editor.tool === 'text');
 }
 
 async function save() {
@@ -1698,7 +1878,7 @@ async function save() {
   error.hidden = true;
   setDisabled(find('save'), true);
   try {
-    await api('POST', '/designs', { id: state.design.id, name: find('name').value, grid: canvas.shown });
+    await api('POST', '/designs', { id: state.design.id, name: find('name').value, grid: editor.grid });
     await load();
     closeEditor();
   } catch (failure) {
@@ -1710,46 +1890,19 @@ async function save() {
 }
 
 function setUpEditor() {
-  find('palette').append(...COLORS.map((color) => {
-    const code = VB.CHIP[color];
-    return h('button', {
-      type: 'button',
-      'data-code': code,
-      'aria-label': t(`colors.${color}`),
-      style: `background:${VB.CHIP_COLORS[code]}`,
-      onclick: () => selectTool(code),
-    });
-  }));
-  find('tool-text').addEventListener('click', () => selectTool('text'));
-  find('tool-erase').addEventListener('click', () => selectTool('erase'));
-  find('undo').addEventListener('click', () => {
-    const grid = state.undo.pop();
-    if (!grid) return;
-    const { rows, cols } = sizeOf(grid);
-    find('size').value = `${cols}x${rows}`;
-    setCanvas(grid);
-  });
-  const fill = (code) => {
-    remember();
-    const { rows, cols } = canvas.board;
-    canvas.setGrid(VB.createGrid(rows, cols, code), { animate: false });
-    drawCursor();
-  };
-  find('fill').addEventListener('click', () => fill(getPaint()));
-  find('wipe').addEventListener('click', () => fill(VB.BLANK));
+  editor = new BoardEditor(new BoardView(find('canvas')), { getLook, onChange: onEdit });
+  find('tool-hint').before(editor.toolbar);
+  find('undo').addEventListener('click', () => editor.undo());
+  find('fill').addEventListener('click', () => editor.fill(editor.paint));
+  find('wipe').addEventListener('click', () => editor.fill(VB.BLANK));
   find('size').addEventListener('change', () => {
     const [cols, rows] = find('size').value.split('x').map(Number);
-    remember();
-    setCanvas(centerOn(canvas.shown, { rows, cols }));
+    editor.replace(centerOn(editor.grid, { rows, cols }));
   });
   find('place').addEventListener('click', () => {
-    remember();
-    const text = find('placed').value;
-    const { grid } = VB.layoutText(text, { ...canvas.board, justify: 'center', align: 'center' });
+    const { grid } = VB.layoutText(find('placed').value, { ...editor.view.board, justify: 'center', align: 'center' });
     // Only the text itself, so the drawing around it stays
-    grid.forEach((line, row) => line.forEach((code, col) => {
-      if (code !== VB.BLANK) canvas.setCode(row, col, code);
-    }));
+    editor.replace(grid.map((line, row) => line.map((code, col) => (code === VB.BLANK ? editor.grid[row][col] : code))));
   });
   find('new').addEventListener('click', () => {
     const { rows, cols } = state.boards[0] ?? VB.MODELS.flagship;
@@ -1757,9 +1910,8 @@ function setUpEditor() {
   });
   find('save').addEventListener('click', save);
   find('close').addEventListener('click', async () => {
-    if (!state.isDirty || await confirmAction(t('settings.close_question'))) closeEditor();
+    if (!editor.canUndo || await confirmAction(t('settings.close_question'))) closeEditor();
   });
-  setUpDrawing();
 }
 
 window.onHomeyReady = async (homey) => {

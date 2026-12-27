@@ -2,6 +2,9 @@ body { margin: 0; font-family: Roboto, system-ui, sans-serif; color: var(--homey
 [hidden] { display: none !important; }
 #board { border-radius: 0; }
 #composer { padding: 10px 12px 12px; }
+#root { position: relative; }
+#board.is-tappable { cursor: pointer; }
+#board.is-editable { cursor: crosshair; }
 
 .status {
   display: flex;
@@ -18,7 +21,7 @@ body { margin: 0; font-family: Roboto, system-ui, sans-serif; color: var(--homey
 
 .entry { display: flex; align-items: flex-end; gap: 8px; }
 
-textarea,
+#text,
 select {
   box-sizing: border-box;
   border: 1px solid var(--homey-line-color, rgba(128, 128, 128, 0.4));
@@ -29,7 +32,7 @@ select {
   font-size: 16px; /* Smaller text makes iOS zoom in */
 }
 
-textarea { flex: 1; min-width: 0; height: 40px; padding: 8px 12px; line-height: 22px; resize: none; }
+#text { flex: 1; min-width: 0; height: 40px; padding: 8px 12px; line-height: 22px; resize: none; }
 select { height: 36px; padding: 0 8px; font-size: 15px; }
 select option { color: #1b1c1e; background: #fff; }
 
@@ -37,8 +40,11 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
 button:disabled { opacity: 0.4; cursor: default; }
 
 .icon { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 20px; background: var(--homey-color-blue, #0082fa); color: #fff; }
+.icon.is-quiet { border: 1px solid var(--homey-line-color, rgba(128, 128, 128, 0.4)); background: none; color: inherit; }
+.primary { width: 100%; height: 44px; margin-top: 10px; border-radius: 10px; background: var(--homey-color-blue, #0082fa); color: #fff; font-size: 16px; font-weight: 500; }
 .link { padding: 6px 4px; color: var(--homey-text-color-blue, #0082fa); font-size: 15px; white-space: nowrap; }
 
+.vb-tools { margin-top: 2px; }
 .chips { display: flex; gap: 6px; margin-top: 10px; }
 .chips button { flex: 1; height: 30px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 4px; }
 .options { display: flex; gap: 8px; margin-top: 10px; }

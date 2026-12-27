@@ -56,17 +56,6 @@
   opacity: 0.45;
 }
 
-.vb-board.is-editable {
-  cursor: crosshair;
-  touch-action: none;
-}
-
-.vb-flap.is-cursor {
-  outline: 2px solid #2083d5;
-  outline-offset: 1px;
-  z-index: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .vb-flap.is-turning { animation: none; }
 }

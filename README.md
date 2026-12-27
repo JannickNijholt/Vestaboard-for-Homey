@@ -31,7 +31,7 @@ You need one of these, or both:
 - **Local network.** Request access at [vestaboard.com/local-api](https://www.vestaboard.com/local-api). You get an enablement token by email, for every board. Enter it when you add the board: Homey trades it for the key of the board, and shows you that key once. Keep it, as Vestaboard doesn't give it again. If you have a key already, enter that instead. For a Note Array, connect the Notes one by one.
 - **Vestaboard cloud.** Sign in at [web.vestaboard.com](https://web.vestaboard.com), open the settings of your board, go to **API** and create a token. A Note Array has a token of its own.
 
-To change a key or to add the other connection later, choose **Repair** in the menu of the device.
+To change a key or to add the other connection later, choose **Repair** at the device, and then **Change the connections**.
 
 | | Local network | Vestaboard cloud |
 | --- | --- | --- |
@@ -54,7 +54,12 @@ To change a key or to add the other connection later, choose **Repair** in the m
 
 **Designs.** Draw boards in the settings of the app, or save what a board shows. Use them in Flows and in the widget.
 
-**Widget.** Shows the board on your dashboard with turning flaps, and lets you write a message, choose a design, or clear the board.
+**Writing on the board.** Tap a flap and type: the letters go exactly there, on top of what the board shows. Pick a color to draw, erase what you don't want, and send it right away, for a while or to stay. There are two places for it:
+
+- the widget on your dashboard: tap the board;
+- the device: choose **Repair**. Homey doesn't let an app put a text field or a screen of its own on the page of a device, so this is the closest to it.
+
+**Widget.** Shows the board on your dashboard with turning flaps. Besides writing on the board itself, you can type a message that is placed in the middle, choose a design, or clear the board.
 
 **The message in Homey.** The device and the Flow tag *Message* have the words on the board. A drawing goes by the name of its design, or by its colors if you didn't save it. The tag *Message with lines* has the whole board, including the colored flaps.
 

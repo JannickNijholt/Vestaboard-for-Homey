@@ -47,10 +47,14 @@ module.exports = [
     rules: { 'no-unused-vars': 'off' },
   },
   {
+    files: ['src/shared/editor.js'],
+    languageOptions: { globals: { h: 'readonly', t: 'readonly' } },
+  },
+  {
     files: ['src/{pair,widget,settings}/*.js'],
     languageOptions: {
       globals: {
-        h: 'readonly', t: 'readonly', translatePage: 'readonly', setDisabled: 'readonly', BoardView: 'readonly',
+        h: 'readonly', t: 'readonly', translatePage: 'readonly', setDisabled: 'readonly', BoardView: 'readonly', BoardEditor: 'readonly', EDITOR_COLORS: 'readonly', centerOn: 'readonly', createDurations: 'readonly',
       },
     },
   },

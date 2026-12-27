@@ -53,7 +53,7 @@ describe('texts', () => {
     for (const source of sources) {
       for (const [, key] of source.matchAll(/(?<![\w.])(?:t|__)\(\s*'([\w.]+)'/g)) used.add(key);
       for (const [, key] of source.matchAll(/\.__\(\s*'([\w.]+)'/g)) used.add(key);
-      for (const [, key] of source.matchAll(/'((?:pair|widget|settings|device|colors)\.[\w.]+)'/g)) used.add(key);
+      for (const [, key] of source.matchAll(/'((?:pair|widget|editor|outcome|settings|device|colors)\.[\w.]+)'/g)) used.add(key);
       for (const [, key] of source.matchAll(/data-(?:text|label|placeholder)="([\w.]+)"/g)) used.add(key);
       for (const [, key] of source.matchAll(/(?:t|__)\(`([^`]+)`/g)) patterns.push(new RegExp(`^${key.replace(/\$\{[^}]+\}/g, '\\w+').replace(/\./g, '\\.')}$`));
     }

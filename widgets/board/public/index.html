@@ -62,19 +62,27 @@
   opacity: 0.45;
 }
 
-.vb-board.is-editable {
-  cursor: crosshair;
-  touch-action: none;
-}
-
-.vb-flap.is-cursor {
-  outline: 2px solid #2083d5;
-  outline-offset: 1px;
-  z-index: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .vb-flap.is-turning { animation: none; }
+}
+</style>
+<style>
+.vb-board.is-editable { cursor: crosshair; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vb-flap.is-cursor { z-index: 1; outline: 2px solid #2083d5; outline-offset: 1px; animation: vb-cursor 1.2s steps(1) infinite; }
+@keyframes vb-cursor { 60% { outline-color: rgba(32, 131, 213, 0.35); } }
+
+/* Brings up the keyboard on phones, without being seen */
+.vb-typing { position: absolute; box-sizing: border-box; width: 2px !important; height: 20px !important; margin: 0; padding: 0 !important; border: 0 !important; opacity: 0; overflow: hidden; resize: none; font-size: 16px; pointer-events: none; }
+
+.vb-tools { display: flex; align-items: stretch; gap: 8px; margin: 14px 0 0; }
+.vb-tools button { box-sizing: border-box; height: 40px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); background: none; color: inherit; font: inherit; cursor: pointer; }
+.vb-tools .vb-tool { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; border-radius: 8px; font-weight: 600; }
+.vb-palette { display: flex; flex: 1; gap: 6px; min-width: 0; }
+.vb-palette button { flex: 1; min-width: 0; border-radius: 6px; }
+.vb-tools .is-selected { outline: 3px solid #2083d5; outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vb-flap.is-cursor { animation: none; }
 }
 </style>
 <style>
@@ -82,6 +90,9 @@ body { margin: 0; font-family: Roboto, system-ui, sans-serif; color: var(--homey
 [hidden] { display: none !important; }
 #board { border-radius: 0; }
 #composer { padding: 10px 12px 12px; }
+#root { position: relative; }
+#board.is-tappable { cursor: pointer; }
+#board.is-editable { cursor: crosshair; }
 
 .status {
   display: flex;
@@ -98,7 +109,7 @@ body { margin: 0; font-family: Roboto, system-ui, sans-serif; color: var(--homey
 
 .entry { display: flex; align-items: flex-end; gap: 8px; }
 
-textarea,
+#text,
 select {
   box-sizing: border-box;
   border: 1px solid var(--homey-line-color, rgba(128, 128, 128, 0.4));
@@ -109,7 +120,7 @@ select {
   font-size: 16px; /* Smaller text makes iOS zoom in */
 }
 
-textarea { flex: 1; min-width: 0; height: 40px; padding: 8px 12px; line-height: 22px; resize: none; }
+#text { flex: 1; min-width: 0; height: 40px; padding: 8px 12px; line-height: 22px; resize: none; }
 select { height: 36px; padding: 0 8px; font-size: 15px; }
 select option { color: #1b1c1e; background: #fff; }
 
@@ -117,8 +128,11 @@ button { border: 0; background: none; color: inherit; font: inherit; cursor: poi
 button:disabled { opacity: 0.4; cursor: default; }
 
 .icon { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 20px; background: var(--homey-color-blue, #0082fa); color: #fff; }
+.icon.is-quiet { border: 1px solid var(--homey-line-color, rgba(128, 128, 128, 0.4)); background: none; color: inherit; }
+.primary { width: 100%; height: 44px; margin-top: 10px; border-radius: 10px; background: var(--homey-color-blue, #0082fa); color: #fff; font-size: 16px; font-weight: 500; }
 .link { padding: 6px 4px; color: var(--homey-text-color-blue, #0082fa); font-size: 15px; white-space: nowrap; }
 
+.vb-tools { margin-top: 2px; }
 .chips { display: flex; gap: 6px; margin-top: 10px; }
 .chips button { flex: 1; height: 30px; padding: 0; border: 1px solid rgba(128, 128, 128, 0.5); border-radius: 4px; }
 .options { display: flex; gap: 8px; margin-top: 10px; }
@@ -134,20 +148,26 @@ button:disabled { opacity: 0.4; cursor: default; }
       <button type="button" id="end-temporary" class="hy-nostyle link" data-text="widget.end_now" hidden></button>
     </div>
     <form id="composer" hidden>
-      <div class="entry">
+      <div id="entry" class="entry">
+        <button type="button" id="edit" class="hy-nostyle icon is-quiet" data-label="widget.write_on_board">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18l-4 1zM14 7l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <textarea id="text" rows="1" data-placeholder="widget.placeholder" data-label="widget.placeholder" enterkeyhint="enter"></textarea>
-        <button type="submit" id="send" class="hy-nostyle icon" data-label="widget.send">
+        <button type="submit" id="send" class="hy-nostyle icon" data-label="editor.send">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
       <div id="tools" hidden>
         <div id="chips" class="chips"></div>
         <div class="options">
-          <select id="duration" data-label="widget.duration.label"></select>
+          <select id="duration" data-label="editor.duration.label"></select>
           <select id="design" data-label="widget.design" hidden></select>
         </div>
+        <button type="submit" id="send-board" class="hy-nostyle primary" data-text="editor.send" hidden></button>
         <div class="links">
           <button type="button" id="clear" class="hy-nostyle link" data-text="widget.clear"></button>
+          <button type="button" id="undo" class="hy-nostyle link" data-text="editor.undo" hidden></button>
+          <button type="button" id="wipe" class="hy-nostyle link" data-text="editor.wipe" hidden></button>
           <button type="button" id="cancel" class="hy-nostyle link" data-text="widget.cancel"></button>
         </div>
       </div>
@@ -1367,25 +1387,361 @@ class BoardView {
 
 }
 
+const EDITOR_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'white', 'black'];
+const MAX_UNDO = 50;
+/** How long a message can stay, in minutes; 0 is a message that lasts. */
+const DURATIONS = [0, 1, 5, 15, 60, 240];
+/** Always in the text field, so the keyboard of a phone has something to delete. */
+const FILLER = '\u200b';
+
+/**
+ * Lets the user type and draw on a board, on exactly the flaps they want.
+ *
+ * @example
+ * const editor = new BoardEditor(view, { getLook: () => board });
+ * element.append(editor.toolbar);
+ * editor.open(grid);
+ */
+class BoardEditor {
+
+  /**
+   * @param {BoardView} view
+   * @param {object} options
+   * @param {(size: { rows, cols }) => object} options.getLook What `setBoard` of the view needs.
+   * @param {() => void} [options.onChange]
+   */
+  constructor(view, { getLook, onChange = () => {} }) {
+    this.view = view;
+    this.getLook = getLook;
+    this.onChange = onChange;
+    this.isOpen = false;
+    /** `text`, `erase` or a code to paint with. */
+    this.tool = 'text';
+    this.history = [];
+    this.moveTo(0, 0);
+
+    // Receives what is typed, as only a text field brings up the keyboard
+    this.field = h('textarea', {
+      class: 'vb-typing', rows: 1, tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'enter',
+    });
+    view.element.after(this.field);
+    this.toolbar = this.createToolbar();
+    this.listen();
+  }
+
+  createToolbar() {
+    const tool = (id, attributes, ...children) => h('button', {
+      type: 'button',
+      'data-tool': id,
+      // Keeps the keyboard open
+      onmousedown: (event) => event.preventDefault(),
+      onclick: () => this.select(id),
+      ...attributes,
+    }, ...children);
+    const eraser = document.createElement('template');
+    eraser.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 19h11M5 14l8-8a2 2 0 0 1 3 0l3 3a2 2 0 0 1 0 3l-7 7H9l-4-4a1 1 0 0 1 0-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+    return h('div', { class: 'vb-tools', role: 'toolbar' }, [
+      tool('text', { class: 'vb-tool', 'aria-label': t('editor.text'), title: t('editor.text') }, 'Aa'),
+      h('div', { class: 'vb-palette' }, EDITOR_COLORS.map((color) => tool(VB.CHIP[color], {
+        'aria-label': t(`colors.${color}`),
+        style: `background:${VB.CHIP_COLORS[VB.CHIP[color]]}`,
+      }))),
+      tool('erase', { class: 'vb-tool', 'aria-label': t('editor.erase'), title: t('editor.erase') }, eraser.content),
+    ]);
+  }
+
+  /** @returns {number[][]} */
+  get grid() {
+    return this.view.shown;
+  }
+
+  /**
+   * @param {number[][]} grid
+   * @param {{ row?: number, col?: number, focus?: boolean }} [options]
+   */
+  open(grid, { row = 0, col = 0, focus = true } = {}) {
+    this.isOpen = true;
+    this.history = [];
+    this.view.element.classList.add('is-editable');
+    this.setGrid(grid);
+    this.moveTo(row, col);
+    this.select('text', { focus });
+  }
+
+  close() {
+    this.isOpen = false;
+    this.view.element.classList.remove('is-editable');
+    this.field.blur();
+    this.drawCursor();
+  }
+
+  setGrid(grid) {
+    this.view.setBoard(this.getLook({ rows: grid.length, cols: grid[0].length }));
+    this.view.setGrid(grid, { animate: false });
+    this.moveTo(Math.min(this.row, grid.length - 1), Math.min(this.col, grid[0].length - 1));
+    this.onChange();
+  }
+
+  /** Change all of the board, in a way that can be undone. */
+  replace(grid) {
+    this.remember();
+    this.setGrid(grid);
+  }
+
+  fill(code) {
+    const { rows, cols } = this.view.board;
+    this.replace(VB.createGrid(rows, cols, code));
+  }
+
+  get canUndo() {
+    return this.history.length > 0;
+  }
+
+  remember() {
+    this.isTyping = false;
+    this.history.push(VB.cloneGrid(this.grid));
+    if (this.history.length > MAX_UNDO) this.history.shift();
+  }
+
+  undo() {
+    const grid = this.history.pop();
+    if (!grid) return;
+    this.setGrid(grid);
+    this.resetTyping();
+  }
+
+  /** What the user can do now. */
+  get hint() {
+    return t(this.tool === 'text' ? 'editor.hint_text' : 'editor.hint_paint');
+  }
+
+  get paint() {
+    return this.tool === 'erase' ? VB.BLANK : this.tool;
+  }
+
+  select(tool, { focus = true } = {}) {
+    this.tool = tool;
+    this.toolbar.querySelectorAll('[data-tool]').forEach((button) => {
+      const isSelected = button.dataset.tool === String(tool);
+      button.classList.toggle('is-selected', isSelected);
+      button.setAttribute('aria-pressed', String(isSelected));
+    });
+    this.drawCursor();
+    if (tool !== 'text') this.field.blur();
+    else if (focus) this.focus();
+    this.onChange();
+  }
+
+  /** Has to happen while the user touches the screen, or phones ignore it. */
+  focus() {
+    // Brings the keyboard back when it was put away
+    if (document.activeElement === this.field) this.field.blur();
+    this.field.focus({ preventScroll: true });
+  }
+
+  // Typing
+
+  /** Go to a flap. A next line starts below it. */
+  moveTo(row, col) {
+    Object.assign(this, { row, col, margin: col });
+    if (!this.field) return;
+    this.resetTyping();
+    this.drawCursor();
+  }
+
+  /** Go some flaps back or forward, over the end of a line if needed. */
+  step(steps) {
+    const { rows, cols } = this.view.board;
+    const next = Math.max(0, Math.min(rows * cols - 1, this.row * cols + this.col + steps));
+    this.row = Math.floor(next / cols);
+    this.col = next % cols;
+  }
+
+  drawCursor() {
+    this.view.element.querySelector('.is-cursor')?.classList.remove('is-cursor');
+    const flap = this.view.flaps[this.row]?.[this.col];
+    if (!this.isOpen || this.tool !== 'text' || !flap) return;
+    flap.classList.add('is-cursor');
+    // The page scrolls to the field, so it has to be where the user types
+    const { element } = this.view;
+    this.field.style.left = `${element.offsetLeft + flap.offsetLeft}px`;
+    this.field.style.top = `${element.offsetTop + flap.offsetTop}px`;
+  }
+
+  resetTyping() {
+    this.isTyping = false;
+    /** What is in the field, in codes, and where each of them went. */
+    this.typed = [];
+    this.trail = [];
+    this.emptyField();
+  }
+
+  emptyField() {
+    this.field.value = FILLER;
+    this.placeCaret();
+  }
+
+  /** Only in a field with the focus: Safari would move the focus along. */
+  placeCaret() {
+    const { length } = this.field.value;
+    if (document.activeElement === this.field) this.field.setSelectionRange(length, length);
+  }
+
+  /**
+   * Phones change words while the user is typing, so look at what became of the
+   * text instead of at the keys.
+   */
+  onInput() {
+    const { value } = this.field;
+    if (this.tool !== 'text') {
+      this.resetTyping();
+      return;
+    }
+    const isDeleted = !value.includes(FILLER) && this.typed.length === 0 && value === '';
+    const codes = VB.encodeText(value.replaceAll(FILLER, ''), { heart: this.view.board.heart })
+      .filter((code) => code !== VB.SPRING);
+    let same = 0;
+    while (same < codes.length && codes[same] === this.typed[same]) same += 1;
+    if (!isDeleted && same === codes.length && same === this.typed.length) return;
+
+    if (!this.isTyping) this.remember();
+    this.isTyping = true;
+    if (isDeleted) {
+      this.step(-1);
+      this.view.setCode(this.row, this.col, VB.BLANK);
+    }
+    while (this.trail.length > same) this.takeBack();
+    codes.slice(same).forEach((code) => this.put(code));
+    this.typed = codes;
+    if (codes.length === 0) this.emptyField();
+    this.drawCursor();
+    this.onChange();
+  }
+
+  put(code) {
+    const { row, col } = this;
+    const { rows } = this.view.board;
+    this.trail.push({ row, col, code });
+    if (code === VB.NEWLINE) {
+      if (row < rows - 1) Object.assign(this, { row: row + 1, col: this.margin });
+      return;
+    }
+    this.view.setCode(row, col, code);
+    this.step(1);
+  }
+
+  takeBack() {
+    const { row, col, code } = this.trail.pop();
+    Object.assign(this, { row, col });
+    if (code !== VB.NEWLINE) this.view.setCode(row, col, VB.BLANK);
+  }
+
+  onKey(event) {
+    if (this.tool !== 'text') return;
+    const { rows } = this.view.board;
+    const { row, col } = this;
+    if (event.key === 'Delete') {
+      this.remember();
+      this.view.setCode(row, col, VB.BLANK);
+      this.resetTyping();
+      this.onChange();
+    } else if (event.key === 'ArrowUp') this.moveTo(Math.max(0, row - 1), col);
+    else if (event.key === 'ArrowDown') this.moveTo(Math.min(rows - 1, row + 1), col);
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      this.step(event.key === 'ArrowLeft' ? -1 : 1);
+      this.moveTo(this.row, this.col);
+    } else return;
+    event.preventDefault();
+  }
+
+  // Pointing
+
+  listen() {
+    const { element } = this.view;
+    let last = null;
+    const draw = ({ row, col }) => {
+      // Fast movements skip flaps, so fill in the ones in between
+      const from = last ?? { row, col };
+      const steps = Math.max(Math.abs(row - from.row), Math.abs(col - from.col), 1);
+      for (let step = 0; step <= steps; step++) {
+        this.view.setCode(
+          Math.round(from.row + ((row - from.row) * step) / steps),
+          Math.round(from.col + ((col - from.col) * step) / steps),
+          this.paint,
+        );
+      }
+      this.onChange();
+    };
+    const point = (event) => {
+      const position = this.view.locate(event.clientX, event.clientY);
+      // With a finger it's hard to hit a flap at once, so the cursor follows
+      if (this.tool === 'text') this.moveTo(position.row, position.col);
+      else draw(position);
+      last = position;
+    };
+
+    element.addEventListener('pointerdown', (event) => {
+      if (!this.isOpen) return;
+      if (this.tool !== 'text') this.remember();
+      last = null;
+      point(event);
+      element.setPointerCapture(event.pointerId);
+    });
+    element.addEventListener('pointermove', (event) => {
+      if (last) point(event);
+    });
+    ['pointerup', 'pointercancel'].forEach((name) => element.addEventListener(name, () => {
+      if (last && this.tool === 'text' && name === 'pointerup') this.focus();
+      last = null;
+    }));
+    // Not every phone shows its keyboard on the event above
+    element.addEventListener('click', () => {
+      if (this.isOpen && this.tool === 'text' && document.activeElement !== this.field) this.focus();
+    });
+    // Would take the focus away from the field, and with it the keyboard
+    element.addEventListener('mousedown', (event) => this.isOpen && event.preventDefault());
+    element.addEventListener('focus', () => this.isOpen && this.tool === 'text' && this.focus());
+    this.field.addEventListener('focus', () => this.placeCaret());
+    this.field.addEventListener('keydown', (event) => this.onKey(event));
+    this.field.addEventListener('input', () => this.onInput());
+  }
+
+}
+
+/** The grid in the middle of a board that may be larger. */
+function centerOn(grid, { rows, cols }) {
+  const top = Math.floor((rows - grid.length) / 2);
+  const left = Math.floor((cols - grid[0].length) / 2);
+  return VB.pasteGrid(VB.createGrid(rows, cols), grid, top, left);
+}
+
+/** The choices for how long a message stays, in seconds. */
+const createDurations = () => DURATIONS.map((minutes) => {
+  const key = minutes === 0 ? 'lasting' : minutes < 60 ? 'minutes' : 'hours';
+  return h('option', { value: minutes * 60 }, t(`editor.duration.${key}`, { count: minutes < 60 ? minutes : minutes / 60 }));
+});
+
 /** Shows a board on the dashboard, and lets the user write on it. */
 let Homey = null;
 
 const find = (id) => document.getElementById(id);
-const COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'white', 'black'];
-/** In minutes; 0 is a message that lasts. */
-const DURATIONS = [0, 1, 5, 15, 60, 240];
 
 const state = {
   id: null,
   board: null,
   designs: [],
   isWriting: false,
+  /** Writing on the board itself, instead of in the text field. */
+  isEditing: false,
   isBusy: false,
+  /** Tells what happens with a message that isn't on the board right away. */
+  notice: null,
   error: null,
-  errorTimer: null,
+  messageTimer: null,
   height: 0,
 };
 const view = new BoardView(find('board'));
+let editor = null;
 
 function updateHeight() {
   const height = Math.ceil(find('root').getBoundingClientRect().height);
@@ -1399,12 +1755,7 @@ function getDraft() {
   const { board } = state;
   if (!state.isWriting) return null;
   const design = state.designs.find(({ id }) => id === find('design').value);
-  if (design) {
-    const { grid } = design;
-    const top = Math.floor((board.rows - grid.length) / 2);
-    const left = Math.floor((board.cols - grid[0].length) / 2);
-    return { grid: VB.pasteGrid(VB.createGrid(board.rows, board.cols), grid, top, left), overflow: false };
-  }
+  if (design) return { grid: centerOn(design.grid, board), overflow: false };
   const text = find('text').value;
   if (!text.trim()) return null;
   return VB.layoutText(text.replace(/\s*\|\s*/g, '\n'), board);
@@ -1426,16 +1777,24 @@ function render({ animate = true } = {}) {
 
   find('board').hidden = false;
   status.style.paddingBottom = '';
-  view.setBoard(board);
-  const draft = getDraft();
-  view.setGrid(draft ? draft.grid : board.grid, { animate: animate && !draft });
+  const { isEditing } = state;
+  const canWrite = Homey.getSettings().controls !== false;
+  const draft = isEditing ? null : getDraft();
+  // While the user writes on the board, what is on the real one has to wait
+  if (!isEditing) {
+    view.setBoard(board);
+    view.setGrid(draft ? draft.grid : board.grid, { animate: animate && !draft });
+  }
+  find('board').classList.toggle('is-tappable', canWrite);
   find('board').setAttribute('aria-label', board.grid ? VB.gridToText(board.grid, board) || t('widget.blank') : t('widget.unknown'));
 
   let message = null;
   if (state.error) message = state.error;
   else if (!board.isAvailable) message = t('widget.unavailable');
+  else if (state.notice) message = state.notice;
   else if (draft?.overflow) message = t('widget.too_long');
-  else if (state.isWriting) message = null;
+  else if (isEditing) message = editor.hint;
+  else if (state.isWriting) message = canWrite ? t('widget.write_hint') : null;
   else if (board.isTemporary) {
     message = board.temporaryUntil
       ? t('widget.temporary_until', { time: new Date(board.temporaryUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
@@ -1444,31 +1803,43 @@ function render({ animate = true } = {}) {
   status.hidden = message === null;
   status.classList.toggle('is-error', state.error !== null || !board.isAvailable);
   find('status-text').textContent = message ?? '';
-  find('end-temporary').hidden = state.error !== null || !board.isTemporary || state.isWriting || !board.isAvailable;
+  find('end-temporary').hidden = state.error !== null || !board.isTemporary || state.isWriting || isEditing || !board.isAvailable;
 
-  find('composer').hidden = Homey.getSettings().controls === false;
-  find('tools').hidden = !state.isWriting;
+  find('composer').hidden = !canWrite;
+  find('entry').hidden = isEditing;
+  find('tools').hidden = !state.isWriting && !isEditing;
+  find('chips').hidden = isEditing;
+  editor.toolbar.hidden = !isEditing;
+  ['undo', 'wipe', 'send-board'].forEach((id) => {
+    find(id).hidden = !isEditing;
+  });
+  find('clear').hidden = isEditing;
+  find('undo').disabled = !editor.canUndo;
+  find('send-board').disabled = state.isBusy || !board.isAvailable;
   find('send').disabled = state.isBusy || !board.isAvailable || (!find('text').value.trim() && !find('design').value);
   find('clear').disabled = state.isBusy || !board.isAvailable;
   updateHeight();
 }
 
-function showError(error) {
-  state.error = error?.message || String(error);
-  clearTimeout(state.errorTimer);
-  state.errorTimer = setTimeout(() => {
-    state.error = null;
+/** Tell the user something for a while. */
+function tell(message) {
+  Object.assign(state, { error: null, notice: null, ...message });
+  clearTimeout(state.messageTimer);
+  state.messageTimer = setTimeout(() => {
+    Object.assign(state, { error: null, notice: null });
     render();
   }, 8000);
 }
 
+const showError = (error) => tell({ error: error?.message || String(error) });
+
 async function run(action) {
-  state.isBusy = true;
-  state.error = null;
+  Object.assign(state, { isBusy: true, error: null, notice: null });
   render();
   try {
-    await action();
+    const { outcome } = await action();
     stopWriting();
+    if (outcome && outcome !== 'shown') tell({ notice: t(`outcome.${outcome}`) });
   } catch (error) {
     showError(error);
   } finally {
@@ -1479,10 +1850,25 @@ async function run(action) {
 
 function stopWriting() {
   state.isWriting = false;
+  if (state.isEditing) {
+    state.isEditing = false;
+    editor.close();
+  }
   find('text').value = '';
   find('text').style.height = '';
   find('design').value = '';
   find('text').blur();
+}
+
+/** Write on the board itself, going on with what it shows or with the text so far. */
+function startEditing(position) {
+  const { board } = state;
+  if (state.isEditing || state.isBusy || !board || Homey.getSettings().controls === false) return;
+  const grid = getDraft()?.grid ?? board.grid ?? VB.createGrid(board.rows, board.cols);
+  stopWriting();
+  state.isEditing = true;
+  editor.open(grid, position);
+  loadDesigns();
 }
 
 async function refresh() {
@@ -1528,7 +1914,18 @@ function onInput() {
 
 function setUpControls() {
   translatePage();
-  find('chips').append(...COLORS.map((color) => h('button', {
+  editor = new BoardEditor(view, { getLook: () => state.board, onChange: () => state.isEditing && render() });
+  find('tools').prepend(editor.toolbar);
+  find('board').addEventListener('click', (event) => startEditing(view.locate(event.clientX, event.clientY)));
+  find('edit').addEventListener('click', () => startEditing());
+  find('undo').addEventListener('click', () => editor.undo());
+  find('wipe').addEventListener('click', () => {
+    editor.fill(VB.BLANK);
+    editor.moveTo(0, 0);
+    editor.select('text');
+  });
+
+  find('chips').append(...EDITOR_COLORS.map((color) => h('button', {
     type: 'button',
     'aria-label': t(`colors.${color}`),
     style: `background:${VB.CHIP_COLORS[VB.CHIP[color]]}`,
@@ -1536,10 +1933,7 @@ function setUpControls() {
     onpointerdown: (event) => event.preventDefault(),
     onclick: () => insert(Array.from(VB.decodeCode(VB.CHIP[color])).join('')),
   })));
-  find('duration').append(...DURATIONS.map((minutes) => {
-    const key = minutes === 0 ? 'lasting' : minutes < 60 ? 'minutes' : 'hours';
-    return h('option', { value: minutes * 60 }, t(`widget.duration.${key}`, { count: minutes < 60 ? minutes : minutes / 60 }));
-  }));
+  find('duration').append(...createDurations());
 
   find('text').addEventListener('focus', () => {
     if (state.isWriting) return;
@@ -1549,6 +1943,12 @@ function setUpControls() {
   });
   find('text').addEventListener('input', onInput);
   find('design').addEventListener('change', () => {
+    if (state.isEditing) {
+      const design = state.designs.find(({ id }) => id === find('design').value);
+      if (design) editor.replace(centerOn(design.grid, state.board));
+      find('design').value = '';
+      return;
+    }
     find('text').value = '';
     find('text').style.height = '';
     render();
@@ -1561,9 +1961,18 @@ function setUpControls() {
   find('end-temporary').addEventListener('click', () => run(() => Homey.api('POST', `/boards/${state.id}/end-temporary`, {})));
   find('composer').addEventListener('submit', (event) => {
     event.preventDefault();
-    if (find('send').disabled) return;
-    Homey.hapticFeedback?.();
+    if (find(state.isEditing ? 'send-board' : 'send').disabled) return;
+    try {
+      Homey.hapticFeedback();
+    } catch {
+      // Only possible right after a touch, and not with a mouse or a keyboard
+    }
     const duration = Number(find('duration').value);
+    if (state.isEditing) {
+      const { grid } = editor;
+      run(() => Homey.api('POST', `/boards/${state.id}/grid`, { grid, duration }));
+      return;
+    }
     const text = find('text').value;
     const design = find('design').value;
     run(() => (design
