@@ -1,3 +1,3 @@
-Laat je huis van zich spreken. Homey zet berichten op je Vestaboard als er iets gebeurt: een welkom als je thuiskomt, een herinnering om de vuilnis buiten te zetten, of de stand van je club in gekleurde flappen. Toon een bericht een tijdje, en daarna staat het vorige er weer. Stille uren houden de flappen 's nachts stil. Teken je eigen ontwerpen, en schrijf op je bord vanaf je dashboard.
+Laat Homey op je Vestaboard schrijven: een welkom als je thuiskomt, een herinnering om de vuilnis buiten te zetten, of de stand van je club in gekleurde flappen. Na een tijdelijk bericht komt terug wat er stond, en 's nachts kunnen de flappen stil blijven. Tik op het bord op je dashboard om precies op de goede plek te schrijven of te tekenen.
 
-Werkt met de Vestaboard Flagship, de Vestaboard Note en Note Arrays in elke opstelling. Verbind via je eigen netwerk, via de Vestaboard-cloud, of allebei: als de ene verbinding niet werkt, gebruikt Homey de andere.
+Werkt met de Vestaboard Flagship, de Vestaboard Note en Note Arrays, via je eigen netwerk of via de Vestaboard-cloud. Deze app is niet gemaakt door Vestaboard.

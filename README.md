@@ -1,6 +1,12 @@
 # Vestaboard for Homey
 
-A Homey app that puts messages on a [Vestaboard](https://www.vestaboard.com). It works with every model, over the local network and through the Vestaboard cloud.
+[![Check](https://github.com/JannickNijholt/Vestaboard-for-Homey/actions/workflows/check.yml/badge.svg)](https://github.com/JannickNijholt/Vestaboard-for-Homey/actions/workflows/check.yml)
+
+A [Homey](https://homey.app) app that puts messages on a [Vestaboard](https://www.vestaboard.com). It works with every model, over the local network and through the Vestaboard cloud. In English and Dutch.
+
+This is an independent app. It isn't made by or affiliated with Vestaboard, Inc.
+
+![The widget on a Homey dashboard: on the left the board with a text field, on the right writing on the board itself with the emoji button](.github/images/widget.png)
 
 | Model | Size | Local network | Vestaboard cloud |
 | --- | --- | --- | --- |
@@ -12,7 +18,11 @@ A board can have both connections. Homey uses the one you prefer, and switches t
 
 ## Install
 
-The app needs Homey Pro with version 12.3 or later, and [Node.js](https://nodejs.org) 22 or later on your computer.
+The app needs Homey Pro with version 12.3 or later.
+
+Get the test version from the [Homey App Store](https://homey.app/a/com.jannicknijholt.vestaboard/test/). After that, add your board in the Homey app: **Devices → + → Vestaboard**.
+
+To install it from this repository instead, you need [Node.js](https://nodejs.org) 22 or later on your computer:
 
 ```sh
 npm install --global homey
@@ -20,7 +30,7 @@ homey login
 homey app install
 ```
 
-Run the last command in the folder of this repository. After that, add your board in the Homey app: **Devices → + → Vestaboard**.
+Run the last command in the folder of this repository.
 
 Use `homey app run` instead to try the app and follow its log. It disappears from Homey again when you stop the command.
 
@@ -91,6 +101,10 @@ The card *Show code* takes [VBML](https://docs.vestaboard.com/docs/vbml) or an a
 
 Keys and tokens stay on your Homey. The app only talks to your boards and, if you use it, to `cloud.vestaboard.com`.
 
+## Help and ideas
+
+Something doesn't work, or you miss something? [Open an issue](https://github.com/JannickNijholt/Vestaboard-for-Homey/issues/new/choose), in English or Dutch. Never post a key or token there. For a security problem, see [SECURITY.md](SECURITY.md). To change the code yourself, start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Develop
 
 ```sh
@@ -113,4 +127,8 @@ npm run validate     # what the Homey App Store checks
 - `npm run test:oracle` compares the layout with the one of Vestaboard itself, over the internet.
 - TypeScript only checks the code. It is installed as `tsc`, because the Homey CLI wants to compile every app that has a dependency named `typescript`.
 
-This app isn't made by or affiliated with Vestaboard, Inc. Vestaboard is their trademark.
+## License
+
+[MIT](LICENSE). The characters in `lib/render/glyphs.json` are drawn with [Inter](https://rsms.me/inter/), copyright The Inter Project Authors, under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
+Vestaboard is a trademark of Vestaboard, Inc. Homey is a trademark of Athom B.V.

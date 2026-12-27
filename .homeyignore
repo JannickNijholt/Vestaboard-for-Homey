@@ -3,6 +3,8 @@
 /src
 /test
 /README.md
+/CONTRIBUTING.md
+/SECURITY.md
 /eslint.config.js
 /tsconfig.json
 /package-lock.json

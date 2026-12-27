@@ -1,0 +1,11 @@
+name: Idea
+description: Something the app could do, in English or Dutch.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do with your board?
+      description: The situation at home helps more than the technical solution.
+    validations:
+      required: true

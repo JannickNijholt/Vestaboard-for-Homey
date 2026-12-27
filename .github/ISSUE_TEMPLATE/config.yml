@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/JannickNijholt/Vestaboard-for-Homey/security/advisories/new
+    about: Not in public, please.
+  - name: Help with the board itself
+    url: https://www.vestaboard.com/help
+    about: For the board, the Vestaboard app or a subscription, ask Vestaboard.
